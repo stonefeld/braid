@@ -70,10 +70,15 @@ CHECKOUT=$(primary_checkout)
 # Every commit on the worker's branch is already contained in the branch it was cut
 # from. Asked of git directly, so a rebase-then-fast-forward — where the commits are the
 # same content under different hashes — answers correctly.
+#
+# And it has some. A branch still standing where it was cut is an ancestor by construction,
+# and --merged removed a worker that had not made its first commit yet.
 is_integrated() {
-    local branch="${1:?branch}" base="${2:?base}"
+    local branch="${1:?branch}" base="${2:?base}" own
     git -C "$CHECKOUT" show-ref --verify --quiet "refs/heads/$base" || return 1
-    git -C "$CHECKOUT" merge-base --is-ancestor "$branch" "$base" 2>/dev/null
+    git -C "$CHECKOUT" merge-base --is-ancestor "$branch" "$base" 2>/dev/null || return 1
+    own=$(worker_branch_commits "$branch") || own=1
+    [[ "$own" -gt 0 ]]
 }
 
 reap_one() {
@@ -86,8 +91,22 @@ reap_one() {
     [[ -n "$base" ]] ||
         die "$worktree has no .braid/base — it was not made by braid, reap it by hand"
 
+    # A turn still running is a worker about to commit again: whatever is integrated now is
+    # not all of it, and removing the worktree kills the agent mid-turn.
+    if [[ "$FORCE" -eq 0 ]] && ! worker_is_terminal "$worktree"; then
+        die "$(printf '%s\n' \
+            "$slug is still working — reaping it now kills it mid-turn." \
+            "  wait for it:   braid wait" \
+            "  or stop it:    braid reap $slug --force")"
+    fi
+
     if ! is_integrated "$branch" "$base"; then
         unmerged=$(git -C "$CHECKOUT" rev-list --count "$base..$branch" 2>/dev/null || echo '?')
+        if [[ "$FORCE" -eq 0 && "$unmerged" == 0 ]]; then
+            die "$(printf '%s\n' \
+                "$branch has made no commits — there is nothing of it in $base to keep." \
+                "  drop it:  braid reap $slug --force")"
+        fi
         if [[ "$FORCE" -eq 0 ]]; then
             die "$(printf '%s\n' \
                 "$branch has $unmerged commits that are not in $base yet." \
@@ -331,7 +350,9 @@ if [[ "$MERGED" -eq 1 ]]; then
         found=1
         branch=$(git -C "$worktree" rev-parse --abbrev-ref HEAD 2>/dev/null) || continue
         base=$(worker_base "$worktree")
-        if [[ -n "$base" ]] && is_integrated "$branch" "$base"; then
+        if [[ -n "$base" ]] && is_integrated "$branch" "$base" && ! worker_is_terminal "$worktree"; then
+            info "${branch#"$BRAID_BRANCH_PREFIX"/}: integrated, but still working — left alone"
+        elif [[ -n "$base" ]] && is_integrated "$branch" "$base"; then
             reap_one "$worktree"
             reaped=$((reaped + 1))
         else

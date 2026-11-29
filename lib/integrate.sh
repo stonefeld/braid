@@ -6,6 +6,7 @@
 #   braid integrate --abort <slug|id>        put the worker back where it was
 #
 #     --no-verify     skip the project's gate  (say why in your summary)
+#     --force         integrate a worker that is still working
 #
 # rebase, then merge --ff-only, so the feature branch reads as though every commit had
 # been written on it in order. That is the braid: parallel strands, one rope.
@@ -27,6 +28,7 @@ source "$BRAID_HOME/lib/worker.sh"
 
 MODE="integrate"
 VERIFY=1
+FORCE=0
 SLUG=""
 
 while [[ $# -gt 0 ]]; do
@@ -41,6 +43,10 @@ while [[ $# -gt 0 ]]; do
             ;;
         --no-verify)
             VERIFY=0
+            shift
+            ;;
+        --force)
+            FORCE=1
             shift
             ;;
         --)
@@ -118,6 +124,15 @@ case "$MODE" in
     integrate)
         rebase_in_progress &&
             die "a rebase is already in progress in $WORKTREE — braid integrate --continue $SLUG"
+
+        # A worker whose turn is still running commits again after this, and the commits it
+        # makes then are not in what was just judged and fast-forwarded.
+        if [[ "$FORCE" -eq 0 ]] && ! worker_is_terminal "$WORKTREE"; then
+            die "$(printf '%s\n' \
+                "$SLUG is still working — what is on its branch now is not all of it." \
+                "  wait for it:   braid wait" \
+                "  or take it as it stands:  braid integrate $SLUG --force")"
+        fi
 
         # Refused before anything moves. A rebase does not carry a working tree, so
         # uncommitted work is not merely left behind — it is left behind while the

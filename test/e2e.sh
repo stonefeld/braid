@@ -880,6 +880,7 @@ printf 'Leaked.\n' >"$(W 06-leaky)/.braid/report.md"
 git -C "$(W 06-leaky)" add -A
 git -C "$(W 06-leaky)" add -f .braid/report.md
 git -C "$(W 06-leaky)" commit -qm "06-leaky"
+bash "$(W 06-leaky)/.braid/finish.sh" "$(W 06-leaky)"
 "$BRAID" integrate 06-leaky >/dev/null 2>&1
 is "integrating braid's own scratch space is refused" "1" "$?"
 git -C "$(W 06-leaky)" rm -r -q --cached .braid
@@ -901,6 +902,29 @@ git checkout -q feat/auth
 "$BRAID" reap 05-bad >/dev/null 2>&1
 is "refuses to reap unintegrated work" "1" "$?"
 check "--force says so and does it" "$BRAID" reap 05-bad --force
+
+# A branch still on its cut commit is an ancestor of its base, which reap read as
+# integrated: --merged removed a worker that had not made its first commit, and wrote a
+# landed ref for work that never existed. And a worker still mid-turn is about to commit
+# again, so neither integrate nor reap may act on it without being told to.
+slice 09-fresh low no "" "Do nothing yet."
+"$BRAID" spawn "$D/09-fresh.md" --no-launch >/dev/null 2>&1
+"$BRAID" reap --merged >/dev/null 2>&1
+check "reap --merged leaves a worker with no commits alone" test -d "$(W 09-fresh)"
+refute "and records nothing as landed" git show-ref --verify --quiet refs/braid/landed/09-fresh
+printf 'x\n' >"$(W 09-fresh)/fresh.txt"
+git -C "$(W 09-fresh)" add fresh.txt && git -C "$(W 09-fresh)" commit -qm "09-fresh"
+OUT=$("$BRAID" integrate 09-fresh 2>&1)
+is "integrate refuses a worker that is still working" "1" "$?"
+has "and says what to do" "braid wait" "$OUT"
+OUT=$("$BRAID" reap 09-fresh 2>&1)
+is "so does reap" "1" "$?"
+has "and says why" "still working" "$OUT"
+git -C "$(W 09-fresh)" reset -q --hard HEAD~1
+bash "$(W 09-fresh)/.braid/finish.sh" "$(W 09-fresh)"
+OUT=$("$BRAID" reap 09-fresh 2>&1)
+has "a finished worker with no commits is not called integrated" "made no commits" "$OUT"
+check "and --force drops it" "$BRAID" reap 09-fresh --force
 "$BRAID" reap --merged >/dev/null 2>&1
 is "reap --merged clears the wave" "0" "$(git worktree list | grep -c 'agent-')"
 has "teardown can still name what it has to remove" "99-contract=99" "$(cat "$SUFFIXES")"
