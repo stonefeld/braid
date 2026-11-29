@@ -167,11 +167,15 @@ fi
 # configuration, so the two disagreeing means somebody changed an answer and nothing has
 # acted on it yet — which is `braid init`, and which is silent about everything that
 # already matches.
+#
+# Looked for beside the braid.sh that asked for it, which is the branch you stand on: a
+# feature that brings its own braid.sh was told its scaffolding was missing from the trunk.
 DRIFT=""
+HERE=$(current_worktree)
 case " $BRAID_AGENTS " in
-    *" claude "*) [[ -f "$CHECKOUT/.claude/settings.json" ]] || DRIFT="$DRIFT .claude/settings.json" ;;
+    *" claude "*) [[ -f "$HERE/.claude/settings.json" ]] || DRIFT="$DRIFT .claude/settings.json" ;;
 esac
-if [[ "$BRAID_SLICE_SOURCE" == files && ! -d "$CHECKOUT/$BRAID_FEATURES_DIR" ]]; then
+if [[ "$BRAID_SLICE_SOURCE" == files && ! -d "$HERE/$BRAID_FEATURES_DIR" ]]; then
     DRIFT="$DRIFT $BRAID_FEATURES_DIR/"
 fi
 [[ -z "$DRIFT" ]] ||

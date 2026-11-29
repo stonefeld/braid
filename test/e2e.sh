@@ -987,6 +987,11 @@ git commit -qm "chore: beta brings its own braid.sh"
 DOC=$("$BRAID" doctor 2>&1)
 has "braid.sh comes from the branch that defines it" "$SEAT/braid.sh" "$DOC"
 has "and so does the feature's directory" "$SEAT/braid/features/beta" "$DOC"
+mkdir -p .claude && printf '{}\n' >.claude/settings.json
+DOC=$(BRAID_AGENTS="generic claude" "$BRAID" doctor 2>&1)
+check "the trunk has no hooks file of its own" test ! -f "$REPO/.claude/settings.json"
+hasnt "and what this branch calls for is looked for here, not in the trunk's tree" "which is not here" "$DOC"
+rm -rf .claude
 
 "$BRAID" plan >/dev/null 2>&1
 check "the plan is written where the work is" test -f "$SEAT/braid/features/beta/plan.md"
