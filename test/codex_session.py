@@ -107,8 +107,19 @@ class Reader(unittest.TestCase):
             event("task_complete", "2026-09-29T18:31:00.000Z"),
         ], moved=1_790_706_700)
         moved, turn, _ = self.read()
-        self.assertEqual(moved, "1790706700")
+        self.assertEqual(moved, "1790706660")
         self.assertEqual(turn, "running")
+
+    def test_opening_a_finished_session_is_not_the_worker_moving(self) -> None:
+        settings = {"timestamp": "2026-11-24T15:23:00.000Z", "type": "event_msg",
+                    "payload": {"type": "thread_settings_applied", "thread_id": "x"}}
+        self.session([
+            meta(str(self.worktree)),
+            event("task_started", "2026-09-29T18:29:51.336Z"),
+            event("task_complete", "2026-09-29T18:47:59.779Z"),
+            settings,
+        ], moved=1_795_000_000)
+        self.assertEqual(self.read(), ["1790707679", "ended", "1790707679"])
 
     def test_only_a_subagent_is_still_not_a_turn(self) -> None:
         self.session([meta(str(self.worktree), source="subagent"), event("task_complete", "2026-09-29T18:31:00.000Z")])

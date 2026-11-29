@@ -4,8 +4,9 @@
     codex_session.py <sessions dir> <worktree> <since>
 
 Prints one line — ``<moved> <turn> <at>`` — or nothing when no session for the worktree
-has been written since ``<since>``. ``moved`` is when any of its sessions was last
-written; ``turn`` is ``running``, ``ended`` or ``unknown``; ``at`` is when that was.
+has been written since ``<since>``. ``moved`` is when any of its sessions last recorded
+work, read off the records rather than the file, which Codex touches without working;
+``turn`` is ``running``, ``ended`` or ``unknown``; ``at`` is when that was.
 
 Sessions are filed by date, not by directory, and name their working directory in the
 first line, so a worker's is found by reading that line in every file written since the
@@ -23,6 +24,11 @@ import sys
 import time
 
 TURNS = {"task_started": "running", "task_complete": "ended", "turn_aborted": "ended"}
+# Written when a session is opened or its settings are applied, which Codex does to sessions
+# that finished long ago: once, to eight finished workers at the same second. It is not the
+# worker moving.
+IDLE = {"thread_settings_applied"}
+TAIL = 65536
 
 
 def written(record: dict, fallback: float) -> int:
@@ -31,6 +37,26 @@ def written(record: dict, fallback: float) -> int:
         return calendar.timegm(time.strptime(stamp, "%Y-%m-%dT%H:%M:%S"))
     except ValueError:
         return int(fallback)
+
+
+def last_moved(path: str, fallback: float) -> float:
+    """When the session last recorded work: its last record that is not IDLE."""
+    try:
+        with open(path, "rb") as handle:
+            handle.seek(0, os.SEEK_END)
+            handle.seek(max(0, handle.tell() - TAIL))
+            lines = handle.read().decode("utf-8", errors="replace").splitlines()
+    except OSError:
+        return fallback
+    for line in reversed(lines):
+        try:
+            record = json.loads(line)
+            kind = (record.get("payload") or {}).get("type")
+        except (ValueError, AttributeError):
+            continue
+        if kind not in IDLE:
+            return written(record, fallback)
+    return fallback
 
 
 def sessions(root: str, worktree: str, since: float) -> list[tuple[float, str, bool]]:
@@ -51,7 +77,7 @@ def sessions(root: str, worktree: str, since: float) -> list[tuple[float, str, b
             except (OSError, ValueError, AttributeError):
                 continue
             if cwd == worktree:
-                found.append((moved, path, meta.get("thread_source") != "subagent"))
+                found.append((last_moved(path, moved), path, meta.get("thread_source") != "subagent"))
     return found
 
 
