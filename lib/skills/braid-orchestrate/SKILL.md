@@ -37,7 +37,8 @@ braid wait            # returns when the wave settles, or exit 3 = call it again
 braid status          # who is where, and who is stepping on whom
 ```
 
-**Never write your own polling loop.** `wait` is the waiting mechanism. A loop that stops
+**Never write your own polling loop.** `wait` is the waiting mechanism, and its default
+timeout is the right one: a short `--timeout` only returns exit 3 more often. A loop that stops
 only when everything says `done` hangs forever on a worker that died at launch — that one
 reports `stale`, and a stale worker is something to go and read, not to keep waiting for.
 
@@ -65,7 +66,8 @@ of its work; the diff is the evidence. In order of how often they catch somethin
 integrate; a red one is a refusal.**
 
 A worker that fails goes back to **its own worktree**, where its context still is. Send it
-specifics — the file, the rule, what to do — not "please fix the issues". Never re-spawn
+specifics — the file, the rule, what to do — not "please fix the issues". A worker cannot
+run `gh`: anything it needs from the tracker goes into its `.braid/` as a file. Never re-spawn
 it from scratch to avoid a difficult conversation; you lose everything it learned.
 
 ## Integrating

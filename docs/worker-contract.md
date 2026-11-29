@@ -53,12 +53,20 @@ instead — that is how it reaches the human.
 If the slice turns out to be wrong, blocked, or bigger than it looked: write why in
 `.braid/report.md` and stop. Do not improvise a different scope.
 
+Nothing outside your worktree is yours to change: not the project's main checkout, not
+another worker's worktree, not your agent's own memory or settings. And never stop a
+process you did not start. `pkill -f pytest` stops every other worker's test run on this
+machine, not only yours.
+
 ## Before you finish
 
 1. Whatever the project uses to format and check itself has been run and is clean.
 2. Your own verification passes — see below.
 3. Everything is committed.
 4. `.braid/report.md` exists.
+5. Nothing you started in the background is still running. A turn that ends while a test
+   run is still going reads as finished: your branch can be judged and integrated before
+   you commit what that run would have told you.
 
 ## Long-running commands
 
