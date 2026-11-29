@@ -696,8 +696,24 @@ is "and the bundled contract appears once" "1" \
 has "the prompt carries exactly what is on disk" "$COMPOSED" "$PROMPTED"
 CTX=$(printf '{"cwd":"%s"}' "$(W 98-rules)" | "$BRAID" hook session-start)
 has "and so does the session hook" "Never migrate the shared schema." "$CTX"
-has "doctor names the state" "bundled + docs/worker-rules.md" "$("$BRAID" doctor 2>&1)"
 "$BRAID" reap 98-rules --force >/dev/null 2>&1
+
+# Claude Code inlines a hook's context only up to about ten thousand characters and shows
+# the first two thousand of anything longer, so a project with long house rules had every
+# worker reading the contract's opening paragraphs and nothing else.
+python3 -c 'print("# House rules\n\n" + "Every rule here matters, and this one is long. " * 200)' >docs/worker-rules.md
+slice 96-long-rules low no "" "Do nothing."
+"$BRAID" spawn "$D/96-long-rules.md" --no-launch >/dev/null 2>&1
+CTX=$(printf '{"cwd":"%s"}' "$(W 96-long-rules)" | "$BRAID" hook session-start |
+    python3 -c 'import json, sys; print(json.load(sys.stdin)["hookSpecificOutput"]["additionalContext"])')
+is "a context over the limit is brought under it" "yes" \
+    "$(python3 -c 'import sys; print("yes" if len(sys.argv[1]) <= 9000 else len(sys.argv[1]))' "$CTX")"
+has "the bundled contract still arrives whole" "never touch the remote" "$CTX"
+has "and the house rules are pointed at" "read them now, in .braid/contract.md" "$CTX"
+has "and so is the slice" "It is in .braid/slice.md" "$CTX"
+printf '# House rules\n\nNever migrate the shared schema.\n' >docs/worker-rules.md
+"$BRAID" reap 96-long-rules --force >/dev/null 2>&1
+has "doctor names the state" "bundled + docs/worker-rules.md" "$("$BRAID" doctor 2>&1)"
 
 # A full replacement still wins, and doctor says what that costs.
 printf '# Worker contract\n\nOurs, entirely.\n' >docs/worker-contract.md
@@ -738,6 +754,23 @@ CTX=$(printf '{"cwd":"%s"}' "$(W 01-login)" | "$BRAID" hook session-start)
 has "the contract reaches a worker" "never touch the remote" "$CTX"
 has "so does its slice" "Your assigned slice" "$CTX"
 is "and nothing reaches an ordinary session" "" "$(printf '{"cwd":"%s"}' "$REPO" | "$BRAID" hook session-start)"
+
+# The Stop hook's cwd is wherever the worker last cd'd to. A worker that finished in a
+# subdirectory wrote its status there, and its worktree read stale for good.
+slice 95-subdir low no "" "Do nothing."
+"$BRAID" spawn "$D/95-subdir.md" --no-launch >/dev/null 2>&1
+mkdir -p "$(W 95-subdir)/web/app"
+printf 'x\n' >"$(W 95-subdir)/web/app/page.txt"
+git -C "$(W 95-subdir)" add web && git -C "$(W 95-subdir)" commit -qm "feat: page"
+printf 'did it\n' >"$(W 95-subdir)/.braid/report.md"
+printf 'y\n' >"$(W 95-subdir)/stray.txt"
+STOP=$(printf '{"cwd":"%s/web/app"}' "$(W 95-subdir)" | "$BRAID" hook stop)
+has "a stop from a subdirectory sees the whole tree" '"decision": "block"' "$STOP"
+rm "$(W 95-subdir)/stray.txt"
+printf '{"cwd":"%s/web/app","stop_hook_active":true}' "$(W 95-subdir)" | "$BRAID" hook stop >/dev/null
+has "and writes its status at the worktree" "state=done" "$(cat "$(W 95-subdir)/.braid/status" 2>/dev/null)"
+refute "and nowhere else" test -e "$(W 95-subdir)/web/app/.braid"
+"$BRAID" reap 95-subdir --force >/dev/null 2>&1
 
 # The payload is built by json.dumps, not by printf: a command containing quotes —
 # `bash -lc "gh issue list"`, which is exactly the nesting the guard has to see through —

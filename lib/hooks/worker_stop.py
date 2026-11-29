@@ -44,7 +44,9 @@ def main() -> None:
     except (json.JSONDecodeError, ValueError):
         payload = {}
 
-    root = Path(payload.get("cwd") or os.environ.get("CLAUDE_PROJECT_DIR") or os.getcwd())
+    # The payload's cwd is wherever the worker last cd'd to, so the worktree is asked of git.
+    cwd = Path(payload.get("cwd") or os.environ.get("CLAUDE_PROJECT_DIR") or os.getcwd())
+    root = Path(git(cwd, "rev-parse", "--show-toplevel") or cwd)
     branch = git(root, "rev-parse", "--abbrev-ref", "HEAD")
     if not branch.startswith(f"{PREFIX}/"):
         sys.exit(0)

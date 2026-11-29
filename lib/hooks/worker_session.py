@@ -75,32 +75,77 @@ def contract_for(root: Path) -> str:
     return result.stdout if result.returncode == 0 else ""
 
 
+def toplevel(cwd: Path) -> Path:
+    try:
+        result = subprocess.run(
+            ["git", "-C", str(cwd), "rev-parse", "--show-toplevel"],
+            capture_output=True,
+            text=True,
+            timeout=5,
+        )
+    except (OSError, subprocess.SubprocessError):
+        return cwd
+    return Path(result.stdout.strip()) if result.returncode == 0 and result.stdout.strip() else cwd
+
+
+# Claude Code shows a hook's context inline only up to about ten thousand characters. Past
+# that it saves the text to a file and shows the first two thousand, cut mid-sentence, so a
+# contract over the line arrives as its opening paragraphs. What does not fit is replaced by
+# a pointer to the file it came from, largest and most repeated first.
+BUDGET = 9000
+SEPARATOR = "\n\n---\n\n"
+HOUSE_RULES = "\n## House rules\n"
+SLICE_POINTER = (
+    "# Your assigned slice\n\nIt is in .braid/slice.md, and in the prompt that started this "
+    "session. Read it before changing anything."
+)
+RULES_POINTER = (
+    "## House rules\n\nThis project adds its own rules to the contract above, and they carry "
+    "the same weight. They did not fit here: read them now, in .braid/contract.md under "
+    "'## House rules', before changing anything."
+)
+CONTRACT_POINTER = (
+    "# Worker contract\n\nYour operating contract is in .braid/contract.md and did not fit "
+    "here. Read all of it now, before changing anything, and follow it exactly. You never "
+    "touch the remote, and you commit everything and write .braid/report.md before you finish."
+)
+
+
+def fitted(contract: str, assigned: str, pointer: str) -> str:
+    """The context to inject: everything, or as much as fits with pointers for the rest."""
+    bundled, marked, _ = contract.partition(HOUSE_RULES)
+    candidates = [[contract, assigned], [contract, pointer]]
+    if marked:
+        candidates.append([bundled.rstrip(), RULES_POINTER, pointer])
+    for parts in candidates:
+        context = SEPARATOR.join(part for part in parts if part)
+        if len(context) <= BUDGET:
+            return context
+    return SEPARATOR.join([CONTRACT_POINTER, pointer])
+
+
 def main() -> None:
     try:
         payload = json.load(sys.stdin)
     except (json.JSONDecodeError, ValueError):
         payload = {}
 
-    root = Path(payload.get("cwd") or os.environ.get("CLAUDE_PROJECT_DIR") or os.getcwd())
-    if not branch_of(root).startswith(f"{PREFIX}/"):
+    cwd = Path(payload.get("cwd") or os.environ.get("CLAUDE_PROJECT_DIR") or os.getcwd())
+    if not branch_of(cwd).startswith(f"{PREFIX}/"):
         sys.exit(0)
-
-    parts = []
-
-    contract = contract_for(root)
-    if contract:
-        parts.append(contract)
+    root = toplevel(cwd)
 
     assigned = root / ".braid" / "slice.md"
     if assigned.exists():
-        parts.append("# Your assigned slice\n\n" + assigned.read_text(encoding="utf-8"))
+        slice_text = "# Your assigned slice\n\n" + assigned.read_text(encoding="utf-8")
+        pointer = SLICE_POINTER
     else:
-        parts.append(
+        slice_text = pointer = (
             f"# No assigned slice\n\nThis worktree is on a {PREFIX}/* branch but has no "
             ".braid/slice.md. Ask what you are meant to implement before changing anything."
         )
 
-    emit("\n\n---\n\n".join(parts))
+    emit(fitted(contract_for(root), slice_text, pointer))
 
 
 if __name__ == "__main__":
