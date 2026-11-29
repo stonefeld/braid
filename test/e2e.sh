@@ -920,6 +920,7 @@ git checkout -q main
 check "reaps from the trunk, against the recorded base" "$BRAID" reap 01-login
 refute "the branch is gone" git show-ref --verify --quiet refs/heads/agent/01-login
 check "and is recorded as landed" git show-ref --verify --quiet refs/braid/landed/01-login
+check "and its report outlives it" test -s "$REPO/.braid/reports/01-login.md"
 
 git checkout -q feat/auth
 "$BRAID" reap 05-bad >/dev/null 2>&1

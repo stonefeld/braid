@@ -146,6 +146,15 @@ reap_one() {
             warn "could not record that $slug landed — braid next will call it unstarted"
     fi
 
+    # The report is the one thing in the worktree written for somebody else to read, and the
+    # pull request is where it gets read — after every worktree is gone.
+    if [[ -f "$worktree/.braid/report.md" ]]; then
+        ensure_seat_dir "$(current_worktree)"
+        mkdir -p "$(current_worktree)/.braid/reports"
+        cp "$worktree/.braid/report.md" "$(current_worktree)/.braid/reports/${recorded:-$slug}.md" &&
+            info "report kept: .braid/reports/${recorded:-$slug}.md"
+    fi
+
     # Outside the worktree first, while everything that names it still exists.
     braid_teardown "$worktree" "$slug" >/dev/null 2>&1 || true
 
