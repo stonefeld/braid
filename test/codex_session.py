@@ -58,6 +58,19 @@ class Reader(unittest.TestCase):
         ).stdout.split()
         return out
 
+    def ids(self) -> list[str]:
+        return subprocess.run(
+            [sys.executable, str(READER), "--ids", str(self.root), str(self.worktree), "0"],
+            capture_output=True, text=True, check=True,
+        ).stdout.split()
+
+    def test_ids_name_every_session_of_the_worker_and_no_other(self) -> None:
+        own, sub, other = meta(str(self.worktree)), meta(str(self.worktree), source="subagent"), meta("/elsewhere")
+        own["payload"]["id"], sub["payload"]["id"], other["payload"]["id"] = "own-1", "sub-1", "other-1"
+        for record in (own, sub, other):
+            self.session([record, event("task_complete", "2026-09-29T18:47:59.779Z")])
+        self.assertEqual(sorted(self.ids()), ["own-1", "sub-1"])
+
     def test_nothing_without_a_session(self) -> None:
         self.assertEqual(self.read(), [])
 

@@ -541,6 +541,31 @@ mkdir -p "$TMP/codex-raised"
 CODEX_HOME="$TMP/codex-raised" check "and passes where the limit was raised" \
     with_adapter agent_checkout_probe "$TMP/repo"
 rm "$TMP/repo/AGENTS.md"
+
+# The desktop app lists every session the CLI wrote, so every worker of every wave stayed
+# there as an unread chat. A reaped worker's sessions are archived, its subagents' too,
+# and nobody else's.
+mkdir -p "$TMP/archiving/bin" "$TMP/archiving/home/sessions/2026/11/29"
+cat >"$TMP/archiving/bin/codex" <<'SH'
+#!/bin/sh
+[ "$1" = archive ] && printf '%s\n' "$2" >>"$ARCHIVED"
+exit 0
+SH
+chmod +x "$TMP/archiving/bin/codex"
+for row in "w-1 user $TMP/repo" "w-2 subagent $TMP/repo" "x-1 user $TMP/other"; do
+    read -r id source cwd <<<"$row"
+    printf '{"type":"session_meta","payload":{"id":"%s","cwd":"%s","thread_source":"%s"}}\n' "$id" "$cwd" "$source" \
+        >"$TMP/archiving/home/sessions/2026/11/29/rollout-$id.jsonl"
+done
+ADAPTER="$BRAID_HOME/lib/agents/codex.sh"
+PATH="$TMP/archiving/bin:$PATH" CODEX_HOME="$TMP/archiving/home" ARCHIVED="$TMP/archiving/done" \
+    with_adapter agent_archive "$TMP/repo" 0
+is "a reaped codex worker's sessions are archived, and only its own" "w-1 w-2" \
+    "$(sort "$TMP/archiving/done" 2>/dev/null | tr '\n' ' ' | sed 's/ $//')"
+for name in claude cursor-agent generic; do
+    ADAPTER="$BRAID_HOME/lib/agents/$name.sh"
+    refute "$name has no sessions to archive" with_adapter declare -F agent_archive
+done
 for name in claude cursor-agent generic; do
     ADAPTER="$BRAID_HOME/lib/agents/$name.sh"
     refute "$name has no first-run question to probe" with_adapter declare -F agent_checkout_probe

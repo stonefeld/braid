@@ -250,3 +250,17 @@ agent_session() {
     python3 "$BRAID_HOME/lib/agents/codex_session.py" \
         "${CODEX_HOME:-$HOME/.codex}/sessions" "${1:?worktree}" "${2:-0}"
 }
+
+# Put away the sessions of a worker that has been reaped. The desktop app lists every
+# session the CLI ever wrote, so each worker of every wave stayed there as an unread chat.
+# Archived, not deleted: `codex unarchive <id>` brings one back. Called once the panel is
+# closed, so no CLI is still writing to what is being moved.
+agent_archive() {
+    local id
+    python3 "$BRAID_HOME/lib/agents/codex_session.py" --ids \
+        "${CODEX_HOME:-$HOME/.codex}/sessions" "${1:?worktree}" "${2:-0}" |
+        while read -r id; do
+            codex archive "$id" >/dev/null 2>&1 ||
+                printf 'warning: could not archive codex session %s\n' "$id" >&2
+        done
+}

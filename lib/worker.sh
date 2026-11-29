@@ -42,6 +42,26 @@ worker_transcript_dir() {
     )
 }
 
+# When the worker was made, which is where its own sessions begin.
+worker_since() {
+    stat -c %Y "${1:?worktree}/.braid/base" 2>/dev/null ||
+        stat -f %m "$1/.braid/base" 2>/dev/null || echo 0
+}
+
+# Put away an agent's own record of a worker that is gone, for an agent whose adapter can.
+# Given the agent and the time rather than the worktree's files, because by the time a
+# reap gets here the worktree has been removed.
+worker_archive() {
+    local agent="${1:?agent}" worktree="${2:?worktree}" since="${3:-0}" file
+    file=$(agent_file "$agent") || return 0
+    (
+        # shellcheck disable=SC1090
+        source "$file"
+        declare -F agent_archive >/dev/null || exit 0
+        agent_archive "$worktree" "$since"
+    )
+}
+
 # What the worker's own session says, for an agent whose adapter can read one: when it
 # last moved, whether its latest turn is `running` or `ended`, and since when. Nothing
 # for an agent that cannot say, which is most of them and is not an error.
@@ -53,8 +73,7 @@ worker_session() {
     agent=$(worker_field "$worktree" agent) || return 0
     [[ -n "$agent" ]] || return 0
     file=$(agent_file "$agent") || return 0
-    since=$(stat -c %Y "$worktree/.braid/base" 2>/dev/null ||
-        stat -f %m "$worktree/.braid/base" 2>/dev/null || echo 0)
+    since=$(worker_since "$worktree")
     (
         # shellcheck disable=SC1090
         source "$file"

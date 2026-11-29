@@ -1070,7 +1070,7 @@ slice 08-open low no "" "Keep the CLI open."
 printf codex >"$(W 08-open)/.braid/agent"
 ROLLOUT="$HOME/.codex/sessions/2026/10/12/rollout-08-open.jsonl"
 mkdir -p "$(dirname "$ROLLOUT")"
-printf '{"type":"session_meta","payload":{"cwd":"%s","thread_source":"user"}}\n' \
+printf '{"type":"session_meta","payload":{"id":"08-open-thread","cwd":"%s","thread_source":"user"}}\n' \
     "$(W 08-open)" >"$ROLLOUT"
 # Stamped ahead of the clock, so each turn is newer than any status written before it.
 turn() {
@@ -1102,8 +1102,18 @@ printf 'more\n' >"$(W 08-open)/open.txt"
 turn turn_aborted 40
 has "an interrupted turn with uncommitted work is dirty" \
     "dirty           agent/08-open" "$("$BRAID" status 2>&1)"
-"$BRAID" reap 08-open --force >/dev/null 2>&1
-rm -rf "$HOME/.codex"
+# Reaped, its session is archived: the desktop app lists every session the CLI wrote, and
+# every worker of every wave stayed there as an unread chat.
+mkdir -p "$TMP/codex-stub"
+cat >"$TMP/codex-stub/codex" <<'SH'
+#!/bin/sh
+[ "$1" = archive ] && printf '%s\n' "$2" >>"$ARCHIVED"
+exit 0
+SH
+chmod +x "$TMP/codex-stub/codex"
+PATH="$TMP/codex-stub:$PATH" ARCHIVED="$TMP/archived" "$BRAID" reap 08-open --force >/dev/null 2>&1
+is "and once reaped, its session is archived" "08-open-thread" "$(cat "$TMP/archived" 2>/dev/null)"
+rm -rf "$HOME/.codex" "$TMP/codex-stub"
 
 # --- an id that is not its own slug -------------------------------------------
 

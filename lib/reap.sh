@@ -82,7 +82,7 @@ is_integrated() {
 }
 
 reap_one() {
-    local worktree="${1:?worktree}" branch base slug unmerged launcher recorded owned
+    local worktree="${1:?worktree}" branch base slug unmerged launcher recorded owned agent since
 
     branch=$(git -C "$worktree" rev-parse --abbrev-ref HEAD 2>/dev/null) ||
         die "$worktree is not a git worktree"
@@ -123,6 +123,8 @@ reap_one() {
     # id the plan uses lives inside it — reading it afterwards silently fell back to the
     # branch slug, which is a different string as soon as a tracker is involved.
     recorded=$(worker_field "$worktree" slice-id)
+    agent=$(worker_field "$worktree" agent)
+    since=$(worker_since "$worktree")
 
     # **First.** The branch becomes a ref under refs/braid/landed/ before anything is
     # torn down. Deleting the branch without this destroys the only evidence that the
@@ -200,6 +202,9 @@ reap_one() {
     # answered it against the right branch.
     git -C "$CHECKOUT" branch -D "$branch" >/dev/null ||
         die "removed $worktree but could not delete $branch"
+
+    # Last, once the panel is closed and nothing is still writing to the sessions.
+    [[ -z "$agent" ]] || worker_archive "$agent" "$worktree" "$since"
 
     ok "reaped $slug"
 }

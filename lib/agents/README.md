@@ -89,6 +89,7 @@ expected asymmetry rather than a surprise.
 | `agent_auto_mode_probe` | `braid doctor` says nothing about unattended mode for this agent |
 | `agent_effort_probe` | `braid doctor` reports that effort support cannot be probed |
 | `agent_checkout_probe <checkout>` | `braid doctor` says nothing about the CLI's standing with this repository |
+| `agent_archive <worktree> <since>` | a reaped worker's sessions stay wherever the CLI lists them |
 
 A probe's job is to ask the **installed CLI** — usually its own `--help` — whether the
 flags this adapter sets still exist. Flags move between versions, and a probe is what
@@ -112,6 +113,12 @@ status outrank it: `running` is a worker that is working whatever it had finishe
 worker. Read your CLI's own session files for this, and fail toward `unknown`: a format
 nobody promised will change, and the safe reading of a line you do not recognise is the one
 braid would have made without you.
+
+`agent_archive` is for a CLI that shows every session it ever wrote somewhere a person
+looks — Codex's desktop app lists the CLI's sessions, so every worker of every wave stayed
+there as an unread chat. `braid reap` calls it last, once the worker's panel is closed and
+its worktree removed, with the path it had and the time it was made. Archive rather than
+delete, so the CLI can bring one back.
 
 Name an effort only where the CLI has a control of its own. `claude` and `codex` do and
 name the same five values; `cursor-agent` has none, and `generic` cannot know whether the
