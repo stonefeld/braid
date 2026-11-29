@@ -156,27 +156,47 @@ agent_auto_mode_probe() {
 
 agent_effort_mode() { printf -- '-c model_reasoning_effort=<level>'; }
 
-# Whether this CLI will start in the repository without stopping to ask. The interactive
-# half asks, on its first screen, whether to trust a folder it has not seen, and records
-# the answer in its own config against the repository root — so every worker of a
-# repository nobody has opened Codex in waits at that screen, in a panel, for a person.
-# No flag skips it: not --ask-for-approval, not -c projects.<path>.trust_level, not even
-# --dangerously-bypass-approvals-and-sandbox (each tried, 0.162). Braid does not write
-# the answer on anybody's behalf either; it says so before the wave instead.
+# Whether this CLI will start in the repository without stopping to ask, and with all of
+# the repository's instructions. The interactive half asks, on its first screen, whether to
+# trust a folder it has not seen, and records the answer in its own config against the
+# repository root — so every worker of a repository nobody has opened Codex in waits at
+# that screen, in a panel, for a person. No flag skips it: not --ask-for-approval, not -c
+# projects.<path>.trust_level, not even --dangerously-bypass-approvals-and-sandbox (each
+# tried, 0.162). Braid does not write the answer on anybody's behalf either; it says so
+# before the wave instead.
+#
+# And it reads only the first project_doc_max_bytes of AGENTS.md (32 KiB unless config
+# says otherwise), dropping the rest without a word. A repository whose AGENTS.md has
+# grown past it hands every worker the top of its rules; raising the limit on one machine
+# fixes that machine.
 agent_checkout_probe() {
     local checkout="${1:?checkout}" config="${CODEX_HOME:-$HOME/.codex}/config.toml" path
+    local trusted="" doc limit size
     for path in "$checkout" "$(cd "$checkout" 2>/dev/null && pwd -P)"; do
         [[ -n "$path" ]] || continue
         awk -v key="[projects.\"$path\"]" '
             $0 == key { inside = 1; next }
             /^\[/ { inside = 0 }
             inside && /^[[:space:]]*trust_level[[:space:]]*=[[:space:]]*"trusted"/ { found = 1 }
-            END { exit !found }' "$config" 2>/dev/null || continue
-        printf 'trusts this repository (%s)' "$config"
-        return 0
+            END { exit !found }' "$config" 2>/dev/null && trusted=1 && break
     done
-    printf 'has not been asked to trust this repository — open codex once in %s and accept its folder prompt, or every worker waits at it' "$checkout"
-    return 1
+    if [[ -z "$trusted" ]]; then
+        printf 'has not been asked to trust this repository — open codex once in %s and accept its folder prompt, or every worker waits at it' "$checkout"
+        return 1
+    fi
+    doc="$checkout/AGENTS.override.md"
+    [[ -f "$doc" ]] || doc="$checkout/AGENTS.md"
+    limit=$(awk '/^\[/ { exit }
+        /^[[:space:]]*project_doc_max_bytes[[:space:]]*=/ { sub(/^[^=]*=[[:space:]]*/, ""); print $1 + 0; exit }' \
+        "$config" 2>/dev/null)
+    limit="${limit:-32768}"
+    size=$(wc -c <"$doc" 2>/dev/null | tr -d ' ')
+    if [[ "${size:-0}" -gt "$limit" ]]; then
+        printf 'reads only the first %s bytes of %s, which has %s — every worker gets it cut. shorten it, or raise project_doc_max_bytes in %s on every machine' \
+            "$limit" "${doc##*/}" "$size" "$config"
+        return 1
+    fi
+    printf 'trusts this repository (%s)' "$config"
 }
 agent_effort_probe() {
     codex --help 2>/dev/null | grep -q -- '--config' &&

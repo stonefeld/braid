@@ -530,6 +530,17 @@ CODEX_HOME="$TMP/codex" refute "a repository marked untrusted does not" \
     with_adapter agent_checkout_probe "$TMP/other"
 CODEX_HOME="$TMP/nowhere" refute "and no config at all is no trust" \
     with_adapter agent_checkout_probe "$TMP/repo"
+# Codex reads only the first project_doc_max_bytes of AGENTS.md and drops the rest without
+# a word: a repository's 42 KB of rules reached every worker as its first 32.
+python3 -c 'print("rule " * 8000)' >"$TMP/repo/AGENTS.md"
+OUT=$(CODEX_HOME="$TMP/codex" with_adapter agent_checkout_probe "$TMP/repo")
+is "an AGENTS.md past codex's limit fails the probe" "1" "$?"
+has "and says what it costs" "every worker gets it cut" "$OUT"
+mkdir -p "$TMP/codex-raised"
+{ printf 'project_doc_max_bytes = 65536\n'; cat "$TMP/codex/config.toml"; } >"$TMP/codex-raised/config.toml"
+CODEX_HOME="$TMP/codex-raised" check "and passes where the limit was raised" \
+    with_adapter agent_checkout_probe "$TMP/repo"
+rm "$TMP/repo/AGENTS.md"
 for name in claude cursor-agent generic; do
     ADAPTER="$BRAID_HOME/lib/agents/$name.sh"
     refute "$name has no first-run question to probe" with_adapter declare -F agent_checkout_probe
