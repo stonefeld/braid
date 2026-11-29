@@ -330,3 +330,26 @@ worker_slug_for() {
         *) printf '%s' "$found" ;;
     esac
 }
+
+# The branch a plan id produced. In files mode the id is the slug; with a tracker the
+# slug is the issue number plus its title, so the id is a prefix rather than the whole
+# name. Matched against what exists rather than recomputed, which needs no network.
+branch_for_id() {
+    local id="${1:?id}" slug
+    slug=$(worker_slug_for "$id") || exit 1
+    [[ "$slug" != "$id" ]] || slug=$(slugify "$id")
+    worker_branch "$slug"
+}
+
+# Whether a plan id's work is in <into>: reaped with a landed ref, or integrated and still
+# standing. A branch still on its cut commit is an ancestor too, and is not landed.
+slice_landed() {
+    local id="${1:?id}" into="${2:?branch}" checkout branch own
+    checkout=$(primary_checkout)
+    git -C "$checkout" show-ref --verify --quiet "refs/braid/landed/$id" && return 0
+    branch=$(branch_for_id "$id") || return 1
+    git -C "$checkout" show-ref --verify --quiet "refs/heads/$branch" || return 1
+    git -C "$checkout" merge-base --is-ancestor "$branch" "$into" 2>/dev/null || return 1
+    own=$(worker_branch_commits "$branch") || own=1
+    [[ "$own" -gt 0 ]]
+}

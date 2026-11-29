@@ -583,6 +583,29 @@ NEXT=$("$BRAID" next 2>&1)
 has "fresh workers are not landed" "3 ready" "$NEXT"
 hasnt "none of them" "landed" "$NEXT"
 has "and next says to judge them, not to reap them" "braid integrate" "$NEXT"
+
+# The same command again — after a queue timeout, or by an orchestrator that lost track —
+# relaunched slices that were running or already integrated, from scratch.
+OUT=$("$BRAID" wave 1 2>&1)
+is "a wave run again launches nothing twice" "3" "$(git worktree list | grep -c 'agent-')"
+has "and says why" "already launched" "$OUT"
+# A wave from the plan is built on the waves before it; launched early, a worker starts
+# from a branch without the code its slice depends on.
+OUT=$("$BRAID" wave 2 2>&1)
+is "a wave whose blockers are not in is refused" "1" "$?"
+has "naming what it waits for" "04-e2e needs 01-login" "$OUT"
+refute "and nothing launches" test -d "$(W 04-e2e)"
+# A bare number the plan has no wave for is a slice: `02` in files mode, an issue number
+# with a tracker. Both were refused as missing waves.
+slice 07 low no "" "Named by number."
+has "a number that is not a wave is a slice" "would launch 1" "$("$BRAID" wave 07 --dry-run 2>&1)"
+rm "$D/07.md"
+has "and one that is neither says both" "no wave 9 in this feature's plan" "$("$BRAID" wave 9 2>&1)"
+# One slice that could not launch is a wave that is not the one asked for.
+slice 11-broken low maybe "" "Its block does not parse."
+"$BRAID" wave 11-broken >/dev/null 2>&1
+is "a wave that launched less than it was given fails" "1" "$?"
+rm "$D/11-broken.md"
 check "provisioning reaches a worker" test -s "$(W 01-login)/.braid/suffix"
 S1=$(cat "$(W 01-login)/.braid/suffix")
 S2=$(cat "$(W 02-session)/.braid/suffix")
@@ -920,6 +943,11 @@ has "and says what to do" "braid wait" "$OUT"
 OUT=$("$BRAID" reap 09-fresh 2>&1)
 is "so does reap" "1" "$?"
 has "and says why" "still working" "$OUT"
+slice 10-capped low no "" "One too many."
+OUT=$(BRAID_MAX_WORKERS=1 "$BRAID" spawn "$D/10-capped.md" 2>&1)
+is "spawn by hand keeps the same ceiling wave does" "1" "$?"
+has "and says how to go past it" "already running" "$OUT"
+rm "$D/10-capped.md"
 git -C "$(W 09-fresh)" reset -q --hard HEAD~1
 bash "$(W 09-fresh)/.braid/finish.sh" "$(W 09-fresh)"
 OUT=$("$BRAID" reap 09-fresh 2>&1)

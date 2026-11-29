@@ -140,16 +140,6 @@ done
 # worker whose branch is already in the feature branch is done whether or not its
 # worktree is still sitting there — and the earlier version, which looked at the
 # worktree first, told you to integrate slices it had already integrated.
-# The branch a plan id produced. In files mode the id is the slug; with a tracker the
-# slug is the issue number plus its title, so the id is a prefix rather than the whole
-# name. Matched against what exists rather than recomputed, which needs no network.
-branch_for_id() {
-    local id="${1:?id}" slug
-    slug=$(worker_slug_for "$id") || exit 1
-    [[ "$slug" != "$id" ]] || slug=$(slugify "$id")
-    worker_branch "$slug"
-}
-
 # Integrated means its commits are in the feature branch — and that it has some. A
 # branch still standing where it was cut is an ancestor too, and read as landed before
 # a worker had made its first commit.

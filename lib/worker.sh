@@ -230,3 +230,16 @@ worker_is_terminal() {
         *) return 1 ;;
     esac
 }
+
+# Workers still going, from this wave or an earlier one that has not been reaped. Counted
+# rather than tracked: a worker somebody launched by hand, or one left over from a wave
+# that was interrupted, occupies the machine exactly as much as one braid started.
+workers_running() {
+    local worktree n=0
+    while read -r worktree; do
+        [[ -n "$worktree" ]] || continue
+        worker_is_terminal "$worktree" || n=$((n + 1))
+    done < <(worker_worktrees mine)
+    printf '%s' "$n"
+}
+

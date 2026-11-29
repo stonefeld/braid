@@ -29,6 +29,8 @@ source "$BRAID_HOME/lib/contract.sh"
 source "$BRAID_HOME/lib/launcher.sh"
 # shellcheck source=source.sh
 source "$BRAID_HOME/lib/source.sh"
+# shellcheck source=worker.sh
+source "$BRAID_HOME/lib/worker.sh"
 
 usage() { braid_help "$0"; }
 
@@ -108,6 +110,17 @@ done
 braid_config
 refuse_worker_seat
 agent_load work
+
+# The same ceiling wave keeps, for a worker launched by hand. wave hands down its own
+# --capacity; a person who means more says so for the one call.
+if [[ "$LAUNCH" -eq 1 ]]; then
+    RUNNING=$(workers_running)
+    [[ "$RUNNING" -lt "${BRAID_RUN_CAPACITY:-$BRAID_MAX_WORKERS}" ]] ||
+        die "$(printf '%s\n' \
+            "$RUNNING workers are already running, and the limit is ${BRAID_RUN_CAPACITY:-$BRAID_MAX_WORKERS} (BRAID_MAX_WORKERS)." \
+            "  braid wave queues slices until a slot frees up" \
+            "  or raise it for this call:  BRAID_MAX_WORKERS=$((RUNNING + 1)) braid spawn …")"
+fi
 
 CHECKOUT=$(primary_checkout)
 # The worktree this was run from — the feature's, when you are sitting where you should

@@ -1,8 +1,11 @@
 #!/usr/bin/env bash
 # Launch a wave, never more than the machine can take at once.
 #
-#   braid wave 2                 the slices in wave 2 of plan.md
+#   braid wave 2                 the slices in wave 2 of plan.md, once their blockers are in
 #   braid wave 01-schema 03-ui   these slices, whatever the plan says
+#
+# A slice already launched or already in the branch is skipped, so the same command run
+# again launches only what is left. It exits 1 when any slice failed to launch.
 #
 #     --capacity N     workers at once  (default: BRAID_MAX_WORKERS)
 #     --timeout N      how long to hold the queue open   (default: 900)
@@ -66,18 +69,17 @@ refuse_worker_seat
 FEATURE=$(branch_slug "$(current_branch)")
 DIR=$(slice_dir "$FEATURE")
 
-# A single bare number is a wave in the plan; anything else is a list of slices. The
-# ambiguity is resolved toward the plan because that is the common call, and a slice
-# whose whole name is "2" would be unnameable for other reasons.
+# A single bare number is a wave in the plan when the plan has one by that number, and a
+# slice otherwise: `02` is a slice id in files mode and `1531` an issue with a tracker,
+# and both were refused as waves the plan did not have.
 SLICES=()
-if [[ "${#ARGS[@]}" -eq 1 && "${ARGS[0]}" =~ ^[0-9]+$ ]]; then
-    PLAN_BODY=$(fetch_plan "$FEATURE") || die "no plan for '$FEATURE' — run: braid plan"
-    line=$(slice_field "$PLAN_BODY" "wave ${ARGS[0]}") ||
-        die "$(printf '%s\n' \
-            "wave ${ARGS[0]} is not in this feature's plan. it has:" \
-            "$(slice_block "$PLAN_BODY" | sed 's/^/  /')")"
+WAVE=""
+if [[ "${#ARGS[@]}" -eq 1 && "${ARGS[0]}" =~ ^[0-9]+$ ]] &&
+    PLAN_BODY=$(fetch_plan "$FEATURE" 2>/dev/null) &&
+    line=$(slice_field "$PLAN_BODY" "wave ${ARGS[0]}"); then
+    WAVE="${ARGS[0]}"
     IFS=', ' read -r -a SLICES <<<"$line"
-    note "wave ${ARGS[0]}: ${SLICES[*]}"
+    note "wave $WAVE: ${SLICES[*]}"
 else
     SLICES=("${ARGS[@]}")
 fi
@@ -93,15 +95,60 @@ for slice in "${SLICES[@]}"; do
         PATHS+=("$slice")
     elif [[ -f "$DIR/$slice.md" ]]; then
         PATHS+=("$DIR/$slice.md")
-    elif fetch_slice "$slice" >/dev/null 2>&1; then
+    # In a subshell: fetch_slice dies on a missing slice, and silenced, it took wave with it.
+    elif (fetch_slice "$slice") >/dev/null 2>&1; then
         PATHS+=("$slice")
+    elif [[ "${#ARGS[@]}" -eq 1 && "$slice" =~ ^[0-9]+$ ]]; then
+        die "$(printf '%s\n' \
+            "no wave $slice in this feature's plan, and no slice '$slice' (source: $BRAID_SLICE_SOURCE). the plan has:" \
+            "$( (slice_block "$(fetch_plan "$FEATURE" 2>/dev/null)" 2>/dev/null || echo '(no plan — run: braid plan)') | sed 's/^/  /')")"
     else
         die "no slice '$slice' (source: $BRAID_SLICE_SOURCE)"
     fi
 done
 [[ "${#PATHS[@]}" -gt 0 ]] || die "nothing to launch"
 
+slice_id_of() { if [[ -f "$1" ]]; then basename "$1" .md; else printf '%s' "$1"; fi; }
+
+# A wave from the plan waits for what it is built on. Named slices are the override: they
+# launch whatever the plan says, which is what naming them is for.
+if [[ -n "$WAVE" ]]; then
+    MISSING=""
+    for path in "${PATHS[@]}"; do
+        if [[ -f "$path" ]]; then body=$(cat "$path"); else body=$(fetch_slice "$path"); fi
+        for blocker in $(slice_blocked_by "$body"); do
+            slice_landed "$blocker" "$(current_branch)" ||
+                MISSING="$MISSING
+  $(slice_id_of "$path") needs $blocker"
+        done
+    done
+    [[ -z "$MISSING" ]] ||
+        die "$(printf '%s\n' \
+            "wave $WAVE is built on slices that are not in $(current_branch) yet:${MISSING}" \
+            "integrate them first (braid next says where they are), or name the slices to launch anyway.")"
+fi
+
+# Run again after a timeout, or after a wave half went in, the same command launches only
+# what is still to launch. A slice already in the branch was relaunched from scratch.
+TODO=()
+for path in "${PATHS[@]}"; do
+    id=$(slice_id_of "$path")
+    if slice_landed "$id" "$(current_branch)"; then
+        info "$id: already in $(current_branch), skipped"
+    elif git -C "$(primary_checkout)" show-ref --verify --quiet "refs/heads/$(branch_for_id "$id")"; then
+        info "$id: already launched, skipped — braid status says where it is"
+    else
+        TODO+=("$path")
+    fi
+done
+[[ "${#TODO[@]}" -gt 0 ]] || {
+    note "nothing to launch: every slice is already launched or in $(current_branch)"
+    exit 0
+}
+PATHS=("${TODO[@]}")
+
 CAPACITY="${CAPACITY:-$BRAID_MAX_WORKERS}"
+export BRAID_RUN_CAPACITY="$CAPACITY"
 
 if [[ "$DRY" -eq 1 ]]; then
     note "would launch ${#PATHS[@]} workers, $CAPACITY at a time:"
@@ -109,25 +156,13 @@ if [[ "$DRY" -eq 1 ]]; then
     exit 0
 fi
 
-# Workers still going, from this wave or an earlier one that has not been reaped. Counted
-# rather than tracked: a worker somebody launched by hand, or one left over from a wave
-# that was interrupted, occupies the machine exactly as much as one braid started.
-running_count() {
-    local worktree n=0
-    while read -r worktree; do
-        [[ -n "$worktree" ]] || continue
-        worker_is_terminal "$worktree" || n=$((n + 1))
-    done < <(worker_worktrees mine)
-    printf '%s' "$n"
-}
-
 note "${#PATHS[@]} slices, $CAPACITY at a time"
 STARTED=$(date +%s)
 LAUNCHED=0
 INDEX=0
 
 while [[ "$INDEX" -lt "${#PATHS[@]}" ]]; do
-    running=$(running_count)
+    running=$(workers_running)
     while [[ "$running" -lt "$CAPACITY" && "$INDEX" -lt "${#PATHS[@]}" ]]; do
         path="${PATHS[$INDEX]}"
         INDEX=$((INDEX + 1))
@@ -155,3 +190,6 @@ progress_done
 
 note "launched $LAUNCHED of ${#PATHS[@]}"
 note "watch it with: braid status — then: braid wait"
+# Not a success when a slice did not launch: the wave the orchestrator asked for is not the
+# wave that is running, and an exit 0 let it go on to wait for slices that never started.
+[[ "$LAUNCHED" -eq "${#PATHS[@]}" ]] || exit 1
