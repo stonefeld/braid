@@ -91,10 +91,10 @@ if [[ "${#SLICES[@]}" -eq 0 ]]; then
     # most: at a blank session, having been told braid has no opinion.
     if [[ -n "${BRAID_DESIGN_STEPS:-}" ]]; then
         why ""
-        why "this repository designs with:  $BRAID_DESIGN_STEPS  →  /braid-plan"
+        why "this repository designs with:  $BRAID_DESIGN_STEPS  →  $(seat_skill design braid-plan)"
         step "braid design      (then, in that session, those in order)"
     else
-        step "braid design      (then, in that session: /braid-plan)"
+        step "braid design      (then, in that session: $(seat_skill design braid-plan))"
     fi
     exit 0
 fi

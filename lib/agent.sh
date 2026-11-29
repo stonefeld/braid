@@ -293,6 +293,19 @@ agent_check_model() {
     die "unknown model '$model' for $BRAID_RUN_AGENT (accepts: $valid)"
 }
 
+# One of braid's skills as a person types it into the given seat: `/braid-plan` for one
+# agent, `$braid-plan` for another, and plainly named for one that loads none. Printed to
+# the person, so a seat that cannot resolve still gets the name rather than an error.
+seat_skill() {
+    local seat="${1:?seat}" name="${2:?skill}" spelled
+    spelled=$(
+        agent_load "$seat" >/dev/null 2>&1 || exit 1
+        declare -F agent_loads_skills >/dev/null && agent_loads_skills || exit 1
+        printf '%s%s' "$(agent_skill_prefix)" "$name"
+    ) || spelled="the $name skill"
+    printf '%s' "$spelled"
+}
+
 # How to put one of braid's own skills in front of an agent. An agent that loads skills
 # is told the name; one that does not is handed the markdown, which is all a skill is.
 # Same shape as the contract: braid delivers the thing, not the mechanism.

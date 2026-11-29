@@ -1139,7 +1139,7 @@ cat >>braid.sh <<'TXT'
 TXT
 NEXT=$("$BRAID" next 2>&1)
 has "named, it says what this repository actually runs" "/grilling /to-spec /to-tickets" "$NEXT"
-has "and where that ends" "/braid-plan" "$NEXT"
+has "and where that ends, as this seat's agent names it" "→  the braid-plan skill" "$NEXT"
 has "doctor lists it with the rest of the configuration" "design steps: /grilling" \
     "$("$BRAID" doctor 2>&1)"
 # Said to the person, never put into the agent's prompt. Naming a process is not carrying

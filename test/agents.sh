@@ -640,6 +640,28 @@ CMD=$(
 )
 survives "the engine's own quoting" "$CMD"
 
+# --- a skill, spelled the way the seat's agent invokes one --------------------
+
+# doctor, next and design printed `/braid-plan` whatever the design seat ran, and Codex
+# invokes a skill with `$`.
+cat >"$TMP/bin/codex" <<'SH'
+#!/bin/sh
+exit 0
+SH
+chmod +x "$TMP/bin/codex"
+seat_skill_for() {
+    (
+        export PATH="$TMP/bin:$PATH" BRAID_AGENTS="$1"
+        # shellcheck disable=SC1090,SC1091  # BRAID_HOME is this checkout
+        source "$BRAID_HOME/lib/agent.sh" >/dev/null 2>&1
+        seat_skill design braid-plan
+    )
+}
+is "a skill in a claude seat" "/braid-plan" "$(seat_skill_for claude)"
+# shellcheck disable=SC2016  # the dollar is the prefix codex types, not an expansion
+is "in a codex seat" '$braid-plan' "$(seat_skill_for codex)"
+is "and named for an agent that loads none" "the braid-plan skill" "$(seat_skill_for generic)"
+
 echo
 printf '%d passed, %d failed\n' "$PASS" "$FAIL"
 echo

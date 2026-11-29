@@ -83,7 +83,7 @@ note "$BRAID_RUN_AGENT${MODEL:+ ($MODEL)}${EFFORT:+, effort $EFFORT} — the des
 # make braid carry the workflow it spent this whole file refusing to carry; saying it out
 # loud only means you are not staring at a blank session wondering what this house does.
 [[ -z "${BRAID_DESIGN_STEPS:-}" ]] ||
-    info "here that means:  $BRAID_DESIGN_STEPS  →  /braid-plan"
+    info "here that means:  $BRAID_DESIGN_STEPS  →  $(seat_skill design braid-plan)"
 [[ -z "$PROMPT" ]] && note "slices go in $BRAID_FEATURES_DIR/$(branch_slug "$(current_branch)")/, then: braid plan"
 
 eval "$(agent_cmd "$(current_worktree)" "$MODEL" "$PROMPT" "$EFFORT")"

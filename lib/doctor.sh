@@ -243,7 +243,7 @@ info "features:  $(slice_dir "$(branch_slug "$BRANCH")")"
 info "capacity:  $BRAID_MAX_WORKERS workers at once"
 info "protected: $BRAID_PROTECTED_BRANCHES"
 if [[ -n "${BRAID_DESIGN_STEPS:-}" ]]; then
-    ok "design steps: $BRAID_DESIGN_STEPS → /braid-plan"
+    ok "design steps: $BRAID_DESIGN_STEPS → $(seat_skill design braid-plan)"
 else
     info "design steps: none named — braid design opens a seat and says nothing else"
 fi
