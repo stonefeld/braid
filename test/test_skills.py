@@ -8,8 +8,6 @@ from braid.domain import seat
 
 SKILLS = Path(__file__).resolve().parents[1] / "skills"
 NAMES = ("braid-design", "braid-plan", "braid-orchestrate", "braid-review", "braid-audit", "braid-learn")
-# shortcut: the commands later slices of the rewrite add (prd.md); delete each name here as it reaches COMMANDS.
-COMING = frozenset(("init", "learn", "doctor", "status", "wave", "spawn", "wait", "gate", "land", "reap"))
 # A command as the skills write one: `braid x` inline, or a line of a code block starting with it.
 INLINE = re.compile(r"`braid ([a-z][a-z-]*)")
 IN_BLOCK = re.compile(r"^braid ([a-z][a-z-]*)", re.MULTILINE)
@@ -31,7 +29,7 @@ class TestSkills(unittest.TestCase):
                 self.assertLessEqual(len(found[2]), 1024)
 
     def test_each_skill_names_only_commands_braid_has(self) -> None:
-        known = set(COMMANDS) | COMING
+        known = set(COMMANDS)
         for name in NAMES:
             with self.subTest(name):
                 self.assertEqual(set(_named(_text(name))) - known, set())
