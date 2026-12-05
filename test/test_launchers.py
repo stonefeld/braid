@@ -68,6 +68,7 @@ class Tmux(Stubbed):
     def setUp(self) -> None:
         super().setUp()
         self.plugin = launcher("tmux")()
+        self.session = f"{self.worktree.parent.name}-agent-02-api".replace(".", "_")
 
     def test_keeps_the_launcher_contract(self) -> None:
         self.assertEqual(check("launcher", launcher("tmux")), [])
@@ -77,11 +78,19 @@ class Tmux(Stubbed):
         self.stub("tmux")
         self.assertTrue(self.plugin.available())
 
-    def test_launch_starts_a_detached_session_named_after_the_title_in_a_login_shell(self) -> None:
+    def test_launch_starts_a_detached_session_named_after_the_worktree_in_a_login_shell(self) -> None:
         self.stub("tmux")
-        self.plugin.launch(self.worktree, "agent-02-api", COMMAND)
+        self.plugin.launch(self.worktree, "worker/rewrite/02-api", COMMAND)
         shell = "agent --flag 'it'\"'\"'s \"$HOME\"'"
-        self.assertEqual(self.calls(), [["tmux", "new-session", "-d", "-s", "agent-02-api", "-c", str(self.worktree), "bash", "-lc", shell]])
+        self.assertEqual(self.calls(), [["tmux", "new-session", "-d", "-s", self.session, "-c", str(self.worktree), "bash", "-lc", shell]])
+
+    def test_launch_forget_and_send_name_the_same_session(self) -> None:
+        self.stub("tmux")
+        self.plugin.launch(self.worktree, "worker/rewrite/02-api", COMMAND)
+        self.plugin.forget(self.worktree)
+        self.plugin.send(self.worktree, "go on")
+        sessions = [call[call.index("-s") + 1] if "-s" in call else call[call.index("-t") + 1] for call in self.calls()]
+        self.assertEqual({name.strip("=:") for name in sessions}, {self.session})
 
     def test_a_failed_launch_names_the_call(self) -> None:
         self.stub("tmux")
@@ -93,12 +102,12 @@ class Tmux(Stubbed):
         self.stub("tmux")
         self.reply("kill-session", 1)
         self.plugin.forget(self.worktree)
-        self.assertEqual(self.calls(), [["tmux", "kill-session", "-t", "=agent-02-api"]])
+        self.assertEqual(self.calls(), [["tmux", "kill-session", "-t", f"={self.session}"]])
 
     def test_send_types_the_text_literally_then_enter_into_exactly_the_worker_s_session(self) -> None:
         self.stub("tmux")
         self.plugin.send(self.worktree, "-n go on")
-        target = "=agent-02-api:"
+        target = f"={self.session}:"
         self.assertEqual(self.calls(), [["tmux", "send-keys", "-t", target, "-l", "--", "-n go on"], ["tmux", "send-keys", "-t", target, "Enter"]])
 
     def test_has_a_terminal_and_leaves_the_worktree_alone(self) -> None:
@@ -314,10 +323,10 @@ class TmuxForReal(unittest.TestCase):
         self.addCleanup(env.stop)
         self.addCleanup(subprocess.run, ["tmux", "kill-server"], capture_output=True)
 
-        subprocess.run(["tmux", "new-session", "-d", "-s", "agent-02-api-tests", "sleep 60"], check=True)
-        launcher("tmux")().forget(Path("/wt/agent-02-api"))
+        subprocess.run(["tmux", "new-session", "-d", "-s", "rewrite-02-api-tests", "sleep 60"], check=True)
+        launcher("tmux")().forget(Path("/wt/rewrite/02-api"))
         listed = subprocess.run(["tmux", "list-sessions", "-F", "#S"], capture_output=True, text=True).stdout
-        self.assertEqual(listed.split(), ["agent-02-api-tests"])
+        self.assertEqual(listed.split(), ["rewrite-02-api-tests"])
 
 
 if __name__ == "__main__":

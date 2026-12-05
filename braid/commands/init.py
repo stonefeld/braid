@@ -4,7 +4,7 @@ from pathlib import Path
 from typing import Optional
 
 from braid import BraidError, ui
-from braid.domain.config import COMPLEXITIES, SCHEMA, SEATS, shown
+from braid.domain.config import COMPLEXITIES, SCHEMA, SEATS, personal_file, shown
 from braid.domain.repo import primary_checkout
 from braid.domain.seat import DEFAULT
 from braid.plugins import Agent, Launcher
@@ -31,7 +31,7 @@ def run(args: list[str]) -> int:
     braid = checkout / ".braid"
 
     writes: dict[Path, tuple[str, str]] = {}
-    home = Path(os.environ["HOME"]) / ".config" / "braid" / "config.ini"
+    home = personal_file()
     if not home.exists():
         writes[home] = _machine()
     if not (braid / "config.ini").exists():

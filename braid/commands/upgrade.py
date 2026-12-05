@@ -7,7 +7,7 @@ from pathlib import Path
 
 from braid import BraidError, ui, version
 from braid.domain import schema
-from braid.domain.config import SCHEMA, shown
+from braid.domain.config import SCHEMA, personal_file, shown
 from braid.domain.repo import primary_checkout
 from braid.plugins.loader import everything
 from braid.run import git
@@ -58,7 +58,7 @@ def run(args: list[str]) -> None:
 
 def migrate() -> None:
     checkout = primary_checkout(Path.cwd())
-    paths = [Path(os.environ["HOME"]) / ".config" / "braid" / "config.ini", *([checkout / ".braid" / "config.ini"] if checkout else [])]
+    paths = [personal_file(), *([checkout / ".braid" / "config.ini"] if checkout else [])]
     diff = [line for path in paths for line in schema.migrate(path)]
     for line in diff or [f"nothing to migrate: {' and '.join(shown(path) for path in paths)} at schema {SCHEMA}"]:
         ui.result(line)

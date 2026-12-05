@@ -9,9 +9,9 @@ You stand in one worker's worktree. You judge; you change nothing but the verdic
 
 ## Read
 
-- The slice: `.braid/slice.md`.
+- The slice: `.braid/run/slice.md`.
 - The diff: `git log --oneline` and `git diff` against the branch the worker was cut from, the base its commits sit on.
-- The worker's report, `.braid/report.md`, as a claim to check, not evidence.
+- The worker's report, `.braid/run/report.md`, as a claim to check, not evidence.
 - `AGENTS.md` or `CLAUDE.md`: the house rules.
 
 ## Judge the diff, not the report

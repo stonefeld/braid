@@ -97,7 +97,12 @@ class Config:
 
 
 def load(cwd: Path) -> Config:
-    return Config(primary_checkout(cwd), _home() / ".config" / "braid" / "config.ini")
+    return Config(primary_checkout(cwd), personal_file())
+
+
+def personal_file() -> Path:
+    """The person's configuration for every repository on this machine."""
+    return _home() / ".config" / "braid" / "config.ini"
 
 
 def shown(path: Path) -> str:
