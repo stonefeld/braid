@@ -7,6 +7,7 @@ import time
 from pathlib import Path
 from typing import Optional
 
+from braid.domain.repo import primary_checkout
 from braid.errors import BraidError
 from braid.plugins.base import Launcher
 from braid.run import run
@@ -37,12 +38,16 @@ class Plugin(Launcher):
             raise BraidError("cannot find the orca CLI — set ORCA_CLI_COMMAND to it")
 
         selector = f"path:{worktree}"
-        for _ in range(SCAN_SECONDS - 1):
+        for _ in range(SCAN_SECONDS):
             try:
                 run(cli, "worktree", "show", "--worktree", selector, "--json")
                 break
             except BraidError:
                 time.sleep(1)
+        else:
+            # orca scans the worktrees of the repositories added to it, and only those.
+            checkout = primary_checkout(worktree) or worktree
+            raise BraidError(f"orca has not seen {worktree} — is its repository added to orca? orca repo add --path {checkout}")
 
         run(cli, "terminal", "create", "--worktree", selector, "--title", title, "--command", shlex.join(command), "--json")
 

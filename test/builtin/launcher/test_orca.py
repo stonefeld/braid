@@ -86,6 +86,13 @@ class Orca(Stubbed):
         sleep.assert_called_once_with(1)
         self.assertEqual([c[1:3] for c in self.calls()], [["worktree", "show"], ["worktree", "show"], ["terminal", "create"]])
 
+    def test_a_worktree_orca_never_sees_names_the_repository_to_add(self) -> None:
+        self.stub("orca")
+        self.reply("worktree show", 1)
+        with mock.patch("time.sleep"), self.assertRaisesRegex(BraidError, "orca repo add --path"):
+            self.plugin.launch(self.worktree, "agent-02-api", COMMAND)
+        self.assertNotIn("terminal", [call[1] for call in self.calls()])
+
     def test_a_failed_terminal_names_the_call(self) -> None:
         self.running()
         self.reply("terminal create", 1)

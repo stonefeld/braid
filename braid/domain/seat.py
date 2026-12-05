@@ -59,9 +59,13 @@ def line(seat: Seat) -> str:
 
 
 def prompt(seat: Seat, subject: str) -> str:
+    artifact = ARTIFACTS[seat.name].format(subject=subject) + "\n"
+    if seat.skill == DEFAULT:
+        return artifact
+
     prefix = seat.agent.skill_prefix
     invoke = f"{prefix}{seat.skill}" if prefix is not None else f"Use the skill '{seat.skill}'."
-    return f"{invoke} {subject}".rstrip() + "\n\n" + ARTIFACTS[seat.name].format(subject=subject) + "\n"
+    return f"{invoke} {subject}".rstrip() + "\n\n" + artifact
 
 
 def launch(seat: Seat, checkout: Path, subject: str, headless: bool = False) -> int:

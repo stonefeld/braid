@@ -161,6 +161,12 @@ class Prompt(unittest.TestCase):
         self.assertIn("braid land", seat.prompt(self.seat("orchestrate", "s"), "auth"))
         self.assertIn(".braid/run/audit.md", seat.prompt(self.seat("audit", "s"), "auth"))
 
+    # init writes skill = default where nothing is chosen: the seat then invokes no skill at all.
+    def test_a_default_skill_invokes_none(self) -> None:
+        text = seat.prompt(self.seat("work", "default"), ".braid/run/slice.md")
+        self.assertNotIn("default", text)
+        self.assertTrue(text.startswith("Commit everything"), text)
+
     def test_an_agent_without_a_prefix_is_told_the_skill_by_name(self) -> None:
         self.assertIn("'my-own-review'", seat.prompt(self.seat("review", "my-own-review", None), ""))
 
