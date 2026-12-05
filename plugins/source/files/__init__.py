@@ -35,6 +35,12 @@ class Files(Source):
         path.write_text(text, encoding="utf-8")
         return str(path)
 
+    def remove(self, feature: str) -> str:
+        """The whole folder goes: its plan and anything else in it described slices that are now code."""
+        folder = _folder(feature)
+        git("rm", "-r", "-q", "--", str(folder), cwd=folder.parent)
+        return str(folder)
+
 
 def _folder(feature: str) -> Path:
     if not FEATURE.fullmatch(feature):

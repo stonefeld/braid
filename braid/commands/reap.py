@@ -2,17 +2,27 @@ import shutil
 from pathlib import Path
 
 from braid import BraidError, ui
-from braid.domain import hooks, seat, worker
+from braid.commands import gate
+from braid.domain import config, hooks, seat, worker
 from braid.domain.repo import checked_out, primary_checkout
-from braid.plugins import Agent, Launcher, supports
+from braid.plugins import Agent, Launcher, Source, supports
 from braid.plugins.loader import plugin
 from braid.run import git
 
-summary = "tear down a worker whose work has landed: its worktree, its branch and its session, its report kept"
-USAGE = "usage: braid reap [--force] <slice>"
+summary = "tear down a worker whose work has landed, or with --feature a feature whose every slice has"
+USAGE = "usage: braid reap [--force] <slice>, braid reap --feature <feature>"
+# What braid never commits to (ADR 0007).
+TRUNKS = ("main", "master")
 
 
 def run(args: list[str]) -> None:
+    if "--feature" in args:
+        rest = [arg for arg in args if arg != "--feature"]
+        if len(rest) != 1 or rest[0].startswith("-"):
+            raise BraidError(USAGE)
+        _feature(rest[0])
+        return
+
     force = "--force" in args
     rest = [arg for arg in args if arg != "--force"]
     if len(rest) != 1 or rest[0].startswith("-"):
@@ -75,3 +85,48 @@ def _teardown(w: worker.Worker, here: Path, checkout: Path) -> None:
         kept.parent.mkdir(exist_ok=True)
         shutil.copyfile(w.worktree / hooks.LOGS / "teardown.log", kept)
         ui.result(f"the teardown hook exited {status}; its output is in {kept} — undo by hand what it did not")
+
+
+def _feature(feature: str) -> None:
+    """Done when every slice has landed, the gate is green and a required audit says land (ADR 0007); then its slices go (ADR 0003)."""
+    here = Path(git("rev-parse", "--show-toplevel"))
+    branch = git("rev-parse", "--abbrev-ref", "HEAD", cwd=here)
+    if branch in TRUNKS or branch == "HEAD":
+        raise BraidError(f"you stand on {branch}, and braid never touches main — check out {feature}'s branch")
+    checkout = primary_checkout(here) or here
+    settings = config.load(here)
+
+    # Workers first: the teardown-feature hook undoes what a worker may still be using.
+    hired = worker.hired(checkout, feature)
+    if hired:
+        raise BraidError(f"{feature} still has workers: {', '.join(w.slice for w in hired)} — reap each first: braid reap {hired[0].slice}")
+    source = plugin(Source, settings.get("source"))
+    landed = worker.landed_slices(here, feature, hired)
+    missing = [slice_id for slice_id in source.slices(feature) if slice_id not in landed]
+    if missing:
+        raise BraidError(f"{feature} is not done — not landed: {', '.join(missing)}")
+    gate.check(here, {"BRAID_WORKTREE": str(here), "BRAID_FEATURE": feature})
+    if settings.get("audit") == "required":
+        audit = here / ".braid" / "run" / "audit.md"
+        try:
+            verdict = seat.verdict(audit)
+        except BraidError as e:
+            raise BraidError(f"audit = required: {e} — braid audit {feature}") from None
+        if verdict != "land":
+            raise BraidError(f"audit = required, and {audit} says verdict: fix — fix its findings on {branch}, then audit again")
+
+    seat.run_folder(here)
+    status = hooks.run(here, "teardown-feature", here, {"BRAID_WORKTREE": str(here), "BRAID_FEATURE": feature})
+    if status:
+        ui.result(f"the teardown-feature hook exited {status}; its output is in {here / hooks.LOGS / 'teardown-feature.log'} — undo by hand what it did not")
+    for ref in git("for-each-ref", "--format=%(refname)", f"{worker.LANDED}/{feature}/", cwd=here).split():
+        git("update-ref", "-d", ref, cwd=here)
+
+    if settings.get("keep_slices") == "yes":
+        ui.result(f"{feature} is done; keep_slices = yes, so its slices stay")
+    elif supports(source, "remove"):
+        removed = source.remove(feature)
+        git("commit", "-q", "-m", f"chore({feature}): remove its slices", "--", removed, cwd=here)
+        ui.result(f"{feature} is done; its slices are removed in {git('rev-parse', '--short', 'HEAD', cwd=here)}, and git keeps them")
+    else:
+        ui.result(f"{feature} is done; its slices are left for {settings.get('source')} to close")

@@ -6,6 +6,8 @@ import unittest
 from pathlib import Path
 
 from braid.domain import worker
+from braid.plugins import Source, supports
+from braid.plugins.loader import plugin
 from test.test_workers import STUB, Repository, git
 
 GATE = "#!/bin/sh\n! grep -q BROKEN app.txt\n"
@@ -345,6 +347,105 @@ class Reap(Landing):
         self.assertTrue(self.landed("07-greedy"))
         self.assertFalse(self.has("refs/heads/worker/auth/07-greedy"))
         self.assertNotIn(str(worktree), git("worktree", "list", cwd=self.repo))
+
+
+class Feature(Landing):
+    """A feature of two slices, both built; braid reap --feature finishes it."""
+
+    def setUp(self) -> None:
+        super().setUp()
+        for slice_id in ("03-audit", "05-bad", "06-leaky", "07-greedy", "09-fresh"):
+            git("rm", "-q", f"roadmap/auth/{slice_id}.md", cwd=self.repo)
+        self.team("no", "none")
+        self.write(".braid/hooks/teardown-feature", '#!/bin/sh\necho "$BRAID_FEATURE $(git branch --show-current)" > "$HOME/torn"\n').chmod(0o755)
+        git("add", "-A", cwd=self.repo)
+        git("commit", "-q", "-m", "chore: two slices, and a feature teardown", cwd=self.repo)
+
+    def team(self, keep_slices: str, audit: str) -> None:
+        self.write(".braid/config.ini", f"schema = 1\nsource = files\nkeep_slices = {keep_slices}\nreview = none\naudit = {audit}\n")
+
+    def built(self) -> None:
+        for slice_id, file in (("01-login", "login.txt"), ("02-session", "session.txt")):
+            self.work(slice_id, file, f"{slice_id}\n")
+            self.assertEqual(self.braid("land", slice_id).returncode, 0)
+            self.assertEqual(self.braid("reap", slice_id).returncode, 0)
+
+    # e2e.sh: "a feature that is finished".
+    def test_a_finished_feature_is_torn_down_and_its_slices_removed(self) -> None:
+        self.work("01-login", "login.txt", "login\n")
+        self.braid("land", "01-login")
+        done = self.braid("reap", "--feature", "auth")
+        self.assertEqual(done.returncode, 1)
+        self.assertIn("braid reap 01-login", done.stderr)
+        self.braid("reap", "01-login")
+        done = self.braid("reap", "--feature", "auth")
+        self.assertEqual(done.returncode, 1)
+        self.assertIn("not landed: 02-session", done.stderr)
+
+        self.work("02-session", "session.txt", "session\n")
+        self.braid("land", "02-session")
+        self.braid("reap", "02-session")
+        self.assertIn("braid reap --feature auth", self.braid("status", "auth").stdout)
+        main = self.head("main")
+        done = self.braid("reap", "--feature", "auth")
+        self.assertEqual(done.returncode, 0, done.stderr)
+        self.assertEqual((self.home / "torn").read_text(), "auth feat/auth\n")
+        self.assertEqual(git("for-each-ref", "refs/braid/", cwd=self.repo), "")
+        self.assertFalse((self.repo / "roadmap/auth").exists())
+        self.assertEqual(git("show", "--name-status", "--format=%s", "HEAD", cwd=self.repo).split("\n")[0], "chore(auth): remove its slices")
+        self.assertEqual(git("show", "HEAD~1:roadmap/auth/01-login.md", cwd=self.repo), (git("show", "main:roadmap/auth/01-login.md", cwd=self.repo)))
+        self.assertEqual(self.head("main"), main)
+        self.assertEqual(git("status", "--porcelain", cwd=self.repo), "")
+
+    def test_a_red_gate_finishes_nothing(self) -> None:
+        self.built()
+        self.write("app.txt", "BROKEN\n")
+        done = self.braid("reap", "--feature", "auth")
+        self.assertEqual(done.returncode, 1)
+        self.assertIn("the gate exited 1", done.stderr)
+        self.assertFalse((self.home / "torn").exists())
+        self.assertTrue(self.landed("01-login"))
+
+    def test_a_required_audit_must_say_land(self) -> None:
+        self.team("no", "required")
+        git("commit", "-q", "-am", "chore: audit required", cwd=self.repo)
+        self.built()
+        done = self.braid("reap", "--feature", "auth")
+        self.assertEqual(done.returncode, 1)
+        self.assertIn("audit.md", done.stderr)
+        self.assertIn("braid audit auth", done.stderr)
+        self.write(".braid/run/audit.md", "verdict: fix\nsession.txt: too short\n")
+        done = self.braid("reap", "--feature", "auth")
+        self.assertEqual(done.returncode, 1)
+        self.assertIn("verdict: fix", done.stderr)
+        self.assertFalse((self.home / "torn").exists())
+        self.assertTrue((self.repo / "roadmap/auth").is_dir())
+
+        self.write(".braid/run/audit.md", "verdict: land\n")
+        done = self.braid("reap", "--feature", "auth")
+        self.assertEqual(done.returncode, 0, done.stderr)
+        self.assertFalse((self.repo / "roadmap/auth").exists())
+
+    def test_keep_slices_keeps_them(self) -> None:
+        self.team("yes", "none")
+        git("commit", "-q", "-am", "chore: keep the slices", cwd=self.repo)
+        self.built()
+        before = self.head()
+        done = self.braid("reap", "--feature", "auth")
+        self.assertEqual(done.returncode, 0, done.stderr)
+        self.assertEqual(self.head(), before)
+        self.assertTrue((self.repo / "roadmap/auth/01-login.md").is_file())
+        self.assertFalse(self.landed("01-login"))
+
+    def test_a_feature_is_not_finished_on_main(self) -> None:
+        self.built()
+        git("checkout", "-q", "main", cwd=self.repo)
+        done = self.braid("reap", "--feature", "auth")
+        self.assertEqual(done.returncode, 1)
+        self.assertIn("never touches main", done.stderr)
+
+    def test_issues_are_left_for_the_source_to_close(self) -> None:
+        self.assertFalse(supports(plugin(Source, "github"), "remove"))
 
 
 if __name__ == "__main__":

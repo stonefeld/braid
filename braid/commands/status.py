@@ -74,6 +74,7 @@ def _next(here: Path, checkout: Path, feature: str, states: list[tuple[worker.Wo
         ui.result(f"next → braid wave {feature} {first_todo}")
     else:
         ui.result(f"every slice of {feature} has landed")
+        ui.result(f"next → braid audit {feature}, then braid reap --feature {feature}")
 
 
 def _kind(slice_id: str, landed: set[str], held: dict[str, str]) -> str:

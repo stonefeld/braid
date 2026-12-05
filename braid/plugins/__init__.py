@@ -133,6 +133,13 @@ class Source(ABC):
     def write_plan(self, feature: str, text: str) -> str:
         """Store `text` as the feature's plan document and return where it went, for a person to read."""
 
+    def remove(self, feature: str) -> str:
+        """Delete the feature's slices from the checkout, staged, and return the path to commit (ADR 0003).
+
+        Not supported: the slices are the source's to close, and braid leaves them alone.
+        """
+        raise NotImplementedError
+
 
 KINDS: dict[str, type[ABC]] = {"agent": Agent, "launcher": Launcher, "source": Source}
 
