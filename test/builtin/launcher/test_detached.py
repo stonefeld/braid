@@ -11,6 +11,10 @@ from test.builtin.launcher.stubbed import COMMAND, Stubbed, launcher
 class Detached(Stubbed):
     def setUp(self) -> None:
         super().setUp()
+        # The one launcher that runs a real shell: it needs bash, nohup and sleep from the system.
+        env = mock.patch.dict(os.environ, {"PATH": f"{self.bin}:/usr/bin:/bin"})
+        env.start()
+        self.addCleanup(env.stop)
         self.plugin = launcher("detached")()
 
     def test_keeps_the_launcher_contract(self) -> None:

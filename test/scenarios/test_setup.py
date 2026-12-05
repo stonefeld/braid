@@ -65,7 +65,7 @@ class Machine(unittest.TestCase):
         git("init", "-q", "-b", "feat/auth", cwd=self.repo)
         git("commit", "-q", "--allow-empty", "-m", "initial", cwd=self.repo)
 
-        self.env = {"HOME": str(self.home), "PATH": f"{self.bin}:/bin", "CODEX_HOME": str(base / "codex")}
+        self.env = {"HOME": str(self.home), "PATH": str(self.bin), "CODEX_HOME": str(base / "codex")}
         self.env.update({k: v for k, v in os.environ.items() if k.startswith(("XDG_", "TMPDIR", "BRAID_TEST"))})
         patch = mock.patch.dict(os.environ, self.env, clear=True)
         patch.start()

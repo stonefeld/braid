@@ -1,5 +1,6 @@
 import json
 import os
+import sys
 import tempfile
 import unittest
 from pathlib import Path
@@ -35,11 +36,12 @@ class Stubbed(unittest.TestCase):
         self.tmp = Path(tempfile.mkdtemp()).resolve()
         self.bin = self.tmp / "bin"
         self.bin.mkdir()
+        (self.bin / "python3").symlink_to(sys.executable)
         self.log = self.tmp / "calls.log"
         self.worktree = self.tmp / "agent-02-api"
         (self.worktree / ".braid" / "run").mkdir(parents=True)
         self.replies: dict[str, tuple[int, str]] = {}
-        env = mock.patch.dict(os.environ, {"PATH": f"{self.bin}:/usr/bin:/bin", "STUB_LOG": str(self.log)})
+        env = mock.patch.dict(os.environ, {"PATH": str(self.bin), "STUB_LOG": str(self.log)})
         env.start()
         self.addCleanup(env.stop)
 
