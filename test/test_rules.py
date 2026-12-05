@@ -1,4 +1,5 @@
 import ast
+import re
 import tokenize
 import unittest
 from collections.abc import Iterator
@@ -103,6 +104,25 @@ class Rules(unittest.TestCase):
         for name, path in python():
             with self.subTest(name):
                 self.assertIsNone(ast.get_docstring(ast.parse(path.read_text())))
+
+    # Renderers disagree about a backtick fence inside a backtick fence, so the outer one is tildes.
+    def test_every_code_fence_in_every_document_opens_and_closes(self) -> None:
+        for path in sorted(ROOT.rglob("*.md")):
+            if {".git", ".braid"} & set(path.relative_to(ROOT).parts):
+                continue
+            open_fences: list[str] = []
+            for number, line in enumerate(path.read_text(encoding="utf-8").splitlines(), 1):
+                fence = re.match(r"(`{3,}|~{3,})(.*)$", line)
+                where = f"{path.relative_to(ROOT)}:{number}"
+                if not fence:
+                    continue
+                if open_fences and fence[1][0] == open_fences[-1][0] and len(fence[1]) >= len(open_fences[-1]):
+                    self.assertEqual(fence[2].strip(), "", f"{where}: text after a closing fence")
+                    open_fences.pop()
+                else:
+                    self.assertFalse(open_fences and fence[1][0] == "`" == open_fences[-1][0], f"{where}: a backtick fence inside a backtick fence")
+                    open_fences.append(fence[1])
+            self.assertEqual(open_fences, [], f"{path.relative_to(ROOT)}: a code fence never closed")
 
     def test_old_engine_exemptions_exist(self) -> None:
         for name in OLD_ENGINE:

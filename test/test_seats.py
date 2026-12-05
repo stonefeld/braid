@@ -124,6 +124,14 @@ class Resolve(Repository):
         with self.assertRaisesRegex(BraidError, r"local.ini:2: audit.effort = max — stub accepts high"):
             seat.resolve(config.load(self.repo), "audit")
 
+    # agents.sh: cursor-agent names no model and has no effort control of its own.
+    def test_an_agent_without_a_catalog_takes_any_model_and_without_efforts_refuses_one(self) -> None:
+        self.write(".braid/local.ini", "[design]\nagent = cursor-agent\nmodel = claude-opus-5-high\neffort = default\n")
+        self.assertEqual(seat.resolve(config.load(self.repo), "design").model, "claude-opus-5-high")
+        self.write(".braid/local.ini", "[design]\nagent = cursor-agent\nmodel = default\neffort = high\n")
+        with self.assertRaisesRegex(BraidError, r"local.ini:4: design.effort = high — cursor-agent has no effort control"):
+            seat.resolve(config.load(self.repo), "design")
+
     def test_a_missing_skill_is_an_error(self) -> None:
         self.write("home", "agent = stub\n[review]\nmodel = zebra\neffort = high\n")
         with self.assertRaisesRegex(BraidError, "review.skill is not set"):

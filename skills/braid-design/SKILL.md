@@ -24,7 +24,7 @@ As each decision settles, write it down then, not at the end:
 
 Each slice is one piece a single worker finishes in one session, in its own worktree, without editing the files another slice of the same wave edits. Write each to the configured source (`braid config` shows `source`; with `files` it is `roadmap/<feature>/<id>.md`):
 
-````markdown
+~~~markdown
 ```braid
 complexity: standard
 setup: no
@@ -38,7 +38,7 @@ blocked-by: 01-schema
 
 ## Done when
 A check someone can run.
-````
+~~~
 
 `complexity` is `low`, `standard` or `high`: judgement needed, never a model. `setup: yes` only when the slice needs the repository's expensive setup. `blocked-by` names the slices that must land first.
 

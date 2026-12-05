@@ -124,6 +124,20 @@ class Gate(Landing):
         self.assertEqual(self.braid("gate", cwd=worktree).returncode, 0)
         self.assertEqual((worktree / "key").read_text().strip(), worker.load(worktree).key)
 
+    # e2e.sh: "the branch you stand on is where the instructions live" — a feature may bring its own gate.
+    def test_the_gate_is_the_one_of_the_branch_you_stand_on(self) -> None:
+        git("checkout", "-q", "main", cwd=self.repo)
+        seat = self.repo.parent / "feat-beta"
+        git("worktree", "add", "-q", "-b", "feat/beta", str(seat), cwd=self.repo)
+        self.write(".braid/hooks/gate", "#!/bin/sh\ntest -f beta-marker\n", seat).chmod(0o755)
+        git("add", "-A", cwd=seat)
+        git("commit", "-q", "-m", "beta brings its own gate", cwd=seat)
+
+        self.assertEqual(self.braid("gate", cwd=seat).returncode, 1)
+        (seat / "beta-marker").write_text("")
+        self.assertEqual(self.braid("gate", cwd=seat).returncode, 0)
+        self.assertFalse((self.repo / ".braid/hooks/gate").exists())
+
 
 class Land(Landing):
     # e2e.sh: "integrating".
@@ -334,6 +348,16 @@ class Reap(Landing):
         self.assertEqual(self.braid("reap", "01-login").returncode, 0)
         self.assertEqual((self.home / "torn").read_text(), f"{worktree}/login.txt\n")
 
+    # e2e.sh: "a wave" — teardown names what setup made, once the worktree it describes is going.
+    def test_teardown_is_given_the_key_setup_was(self) -> None:
+        for name in ("setup", "teardown"):
+            self.write(f".braid/hooks/{name}", f'#!/bin/sh\necho "$BRAID_WORKER_KEY" >> "$HOME/{name}"\n').chmod(0o755)
+        git("add", "-A", cwd=self.repo)
+        git("commit", "-q", "-m", "setup and teardown", cwd=self.repo)
+        self.work("05-bad", "bad.txt", "bad\n")
+        self.assertEqual(self.braid("reap", "--force", "05-bad").returncode, 0)
+        self.assertEqual((self.home / "teardown").read_text(), (self.home / "setup").read_text())
+
     # e2e.sh: "a launcher that owns the worktree".
     def test_a_launcher_that_removes_the_worktree_is_forgotten_first(self) -> None:
         self.write(".config/braid/plugins/launcher/greedy/__init__.py", GREEDY, self.home)
@@ -436,6 +460,16 @@ class Feature(Landing):
         self.assertEqual(self.head(), before)
         self.assertTrue((self.repo / "roadmap/auth/01-login.md").is_file())
         self.assertFalse(self.landed("01-login"))
+
+    # e2e.sh: "a feature that is finished" — a repository with nothing to tear down still finishes.
+    def test_without_a_feature_teardown_it_still_finishes(self) -> None:
+        git("rm", "-q", ".braid/hooks/teardown-feature", cwd=self.repo)
+        git("commit", "-q", "-m", "chore: nothing to tear down", cwd=self.repo)
+        self.built()
+        done = self.braid("reap", "--feature", "auth")
+        self.assertEqual(done.returncode, 0, done.stderr)
+        self.assertFalse((self.repo / "roadmap/auth").exists())
+        self.assertEqual(git("for-each-ref", "refs/braid/", cwd=self.repo), "")
 
     def test_a_feature_is_not_finished_on_main(self) -> None:
         self.built()
