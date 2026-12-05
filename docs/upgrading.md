@@ -60,3 +60,10 @@ or `CLAUDE.md` themselves. Move its rules there.
 is `braid gate`, `braid integrate` is `braid land`, and `braid reap --merged` is gone.
 Slices that finished on braid 0.x are not known to braid 1.0; finish a feature on the
 engine that started it.
+
+**What is gone** on purpose: a worker's branch is `worker/<feature>/<slice>`, never a
+readable name; every command takes the feature as an argument, and none remembers the
+last one; `braid wave` takes a wave, never a slice — `braid spawn <feature> <slice>`
+does; a slice blocked by a slice of another feature is an error; `--` no longer ends
+the flags; and `braid doctor` no longer asks the slice source whether it answers, which
+`braid plan --check` does (ADR 0006).

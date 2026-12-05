@@ -81,6 +81,21 @@ class Rules(unittest.TestCase):
                     with self.subTest(name, module=module):
                         self.assertIn(module.split(".")[0], STDLIB | FIRST_PARTY)
 
+    def test_every_process_goes_through_run_and_every_printed_line_through_ui(self) -> None:
+        doors = {"subprocess": "braid/run.py", "print": "braid/ui.py"}
+        for name, path in python(ENGINE):
+            for node in nodes(path):
+                used = ""
+                if isinstance(node, ast.Import) and any(a.name == "subprocess" for a in node.names):
+                    used = "subprocess"
+                if isinstance(node, ast.ImportFrom) and node.module == "subprocess":
+                    used = "subprocess"
+                if isinstance(node, ast.Call) and isinstance(node.func, ast.Name) and node.func.id == "print":
+                    used = "print"
+                if used:
+                    with self.subTest(name, used=used):
+                        self.assertEqual(name, doors[used])
+
     def test_comments_are_two_lines_at_most(self) -> None:
         for name, path in ours():
             if path.suffix == ".py" or is_shell(path):

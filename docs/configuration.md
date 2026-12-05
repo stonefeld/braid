@@ -58,7 +58,8 @@ skill = default
 
 A seat's `model` and `effort` are checked against what its agent accepts: a model the
 agent's catalog does not list, or an effort it has no control for, is an error naming
-the line. `profile` is the one key only `.braid/local.ini` may set.
+the line. `profile` is the one key only `.braid/local.ini` may set. `max_workers` holds
+`braid wave` alone: a worker started by hand with `braid spawn` is one a person meant to add.
 
 ## The files braid writes
 
