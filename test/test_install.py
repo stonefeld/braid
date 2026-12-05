@@ -96,6 +96,14 @@ class Install(Machine):
         self.assertEqual((self.data / "REF").read_text(), "v9.9.9\n")
         self.assertFalse(self.bin.exists())
 
+    # e2e.sh: "install" — what VERSION alone cannot say: the tag, or main a week after it.
+    def test_doctor_names_what_it_was_installed_from_and_whether_that_is_a_release(self) -> None:
+        version = (ROOT / "VERSION").read_text().strip()
+        self.install(ROOT, BRAID_INSTALL_REF="main")
+        self.assertRegex(self.braid("doctor").stdout, rf"(?m)^  warn +braid {version} from main, not a release$")
+        self.install(ROOT, BRAID_INSTALL_REF=f"v{version}")
+        self.assertRegex(self.braid("doctor").stdout, rf"(?m)^  ok +braid {version} from v{version}$")
+
     def test_the_manifest_hashes_every_file_braid_shipped(self) -> None:
         self.install(ROOT)
 

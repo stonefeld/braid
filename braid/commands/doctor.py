@@ -4,8 +4,9 @@ import sys
 from pathlib import Path
 from typing import Optional
 
+import braid
 from braid import BraidError, ui
-from braid.domain import config, seat
+from braid.domain import config, hooks, seat
 from braid.domain.config import SEATS, Config, Line
 from braid.domain.repo import primary_checkout
 from braid.plugins import Agent, Launcher, supports
@@ -13,10 +14,12 @@ from braid.plugins.loader import names, plugin
 from braid.run import git
 
 summary = "check this machine and repository can run a wave; --fix takes the replacements agents name for retiring models"
+ROOT = Path(braid.__file__).resolve().parents[1]
 GIT = (2, 20)
 PYTHON = (3, 9)
 # Seats a wave always needs; review and audit only when the team requires them.
 NEEDED = ("design", "orchestrate", "work")
+HOOKS = ("setup", "gate", "teardown", "teardown-feature")
 
 
 class Report:
@@ -58,6 +61,7 @@ def run(args: list[str]) -> int:
         ui.result(f"repository {checkout}")
         if not (checkout / ".braid" / "config.ini").is_file():
             report("fail", f"no {checkout / '.braid' / 'config.ini'} — braid init writes it")
+        _hooks(report, Path(git("rev-parse", "--show-toplevel")))
         for name, agent in agents.items():
             if agent and agent.available() and supports(agent, "checkout_probe"):
                 problem = agent.checkout_probe(checkout)
@@ -69,6 +73,13 @@ def run(args: list[str]) -> int:
 
 
 def _versions(report: Report) -> None:
+    version, ref = braid.version(), ROOT / "REF"
+    if ref.is_file():
+        source = ref.read_text(encoding="utf-8").strip()
+        released = source == f"v{version}"
+        report("ok" if released else "warn", f"braid {version} from {source}" + ("" if released else ", not a release"))
+    else:
+        report("ok", f"braid {version}, the checkout at {ROOT}")
     found = re.search(r"(\d+)\.(\d+)[.\d]*", git("--version"))
     shown = found[0] if found else "of unknown version"
     if found and (int(found[1]), int(found[2])) >= GIT:
@@ -77,6 +88,21 @@ def _versions(report: Report) -> None:
         report("fail", f"git {shown} — braid needs {GIT[0]}.{GIT[1]} or newer, for the per-worktree push guard")
     python = ".".join(str(n) for n in sys.version_info[:3])
     report("ok" if sys.version_info[:2] >= PYTHON else "fail", f"python {python}")
+
+
+def _hooks(report: Report, here: Path) -> None:
+    for name in HOOKS:
+        try:
+            hook = hooks.find(here, name)
+        except BraidError as e:
+            report("fail", str(e))
+            continue
+        if hook:
+            report("ok", f"hook {name}: {hook}")
+        elif name == "gate":
+            report("warn", f"no gate hook in {here / hooks.FOLDER} — nothing lands until there is one, even one that exits 0 (ADR 0004)")
+        else:
+            report("info", f"no {name} hook")
 
 
 def _agents(report: Report) -> dict[str, Optional[Agent]]:

@@ -274,6 +274,21 @@ class Doctor(Machine):
         done = self.braid("doctor")
         self.assertRegex(done.stdout, r"(?m)^  warn +codex has not been asked to trust this repository")
 
+    # e2e.sh: "a feature that is finished" — a hook braid does not list is a hook nobody can tell is ignored.
+    def test_the_repository_s_hooks_are_listed_and_a_missing_gate_is_named(self) -> None:
+        self.write(self.repo / ".braid/hooks/teardown-feature", "#!/bin/sh\n").chmod(0o755)
+        done = self.braid("doctor")
+        self.assertEqual(done.returncode, 0, done.stdout)
+        self.assertRegex(done.stdout, r"(?m)^  ok +hook teardown-feature: \S+/\.braid/hooks/teardown-feature$")
+        self.assertRegex(done.stdout, r"(?m)^  info +no setup hook$")
+        self.assertRegex(done.stdout, r"(?m)^  warn +no gate hook .*ADR 0004")
+
+        for name in ("setup.sh", "setup.py"):
+            self.write(self.repo / ".braid/hooks" / name, "#!/bin/sh\n").chmod(0o755)
+        done = self.braid("doctor")
+        self.assertEqual(done.returncode, 1)
+        self.assertRegex(done.stdout, r"(?m)^  fail +2 setup hooks in .*keep one$")
+
     def test_a_complexity_model_outside_the_catalog_fails(self) -> None:
         self.write(self.repo / ".braid/local.ini", "[high]\nmodel = opsu\n")
         done = self.braid("doctor")
