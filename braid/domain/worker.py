@@ -8,6 +8,7 @@ from typing import NamedTuple, Optional
 from braid import BraidError
 from braid.domain.repo import worktrees
 from braid.plugins import Agent, supports
+from braid.plugins.loader import plugin
 from braid.run import git
 
 RUN = Path(".braid") / "run"
@@ -110,6 +111,36 @@ def landed(worker: Worker) -> bool:
     except BraidError:
         return False
     return True
+
+
+def hired(checkout: Path, feature: str = "*") -> list[Worker]:
+    """Every worker spawned off `checkout`, read off disk so listing them starts no process."""
+    root = place(checkout, feature, "*")[1].parents[1]
+    return [load(path.parents[2]) for path in sorted(root.glob(f"{feature}/*/{RUN}/worker"))]
+
+
+def states(workers: list[Worker]) -> list[tuple[Worker, str]]:
+    """Each worker's state, its agent loaded once per name: a lookup is a process. An agent that cannot load leaves the status file."""
+    agents: dict[str, Optional[Agent]] = {}
+    found: list[tuple[Worker, str]] = []
+    for w in workers:
+        if w.agent not in agents:
+            try:
+                agents[w.agent] = plugin(Agent, w.agent)
+            except BraidError:
+                agents[w.agent] = None
+        found.append((w, state(w, agents[w.agent])))
+    return found
+
+
+def landed_slices(here: Path, feature: str, workers: list[Worker]) -> set[str]:
+    """The feature's slices marked landed, or whose worker has commits and all of them in the branch checked out at `here`."""
+    marked = git("for-each-ref", "--format=%(refname:lstrip=4)", f"{LANDED}/{feature}/", cwd=here).split()
+    merged = git("for-each-ref", "--merged=HEAD", "--format=%(refname:lstrip=4) %(objectname)", f"refs/heads/worker/{feature}/", cwd=here)
+    # A branch still on the commit it was cut from is merged too, and has built nothing.
+    cut = {w.slice: w.base_sha for w in workers if w.feature == feature}
+    pairs = (line.split() for line in merged.splitlines())
+    return {*marked, *(slice_id for slice_id, sha in pairs if slice_id in cut and cut[slice_id] != sha)}
 
 
 def settled(worktree: Path) -> str:
