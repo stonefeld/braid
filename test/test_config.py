@@ -63,7 +63,7 @@ class Errors(Files):
     def test_a_value_outside_its_type(self) -> None:
         for name, line, shown in (
             ("config.ini", "schema = 1\nkeep_slices = maybe", r"config\.ini:2: keep_slices = maybe — expected yes or no"),
-            ("config.ini", "schema = 1\naudit = sometimes", r"config\.ini:2: audit = sometimes — expected required or optional"),
+            ("config.ini", "schema = 1\naudit = sometimes", r"config\.ini:2: audit = sometimes — expected required or none"),
             ("local.ini", "max_workers = 0", r"local\.ini:1: max_workers = 0 — expected"),
             ("home", "max_workers = ²", r"config\.ini:1: max_workers = ² — expected"),
             ("home", "max_workers = four", r"config\.ini:1: max_workers = four — expected"),
@@ -147,9 +147,9 @@ class Resolution(Files):
         self.write("local.ini", "agent = codex\n")
         self.assertEqual(self.load().get("agent", "review"), "codex")
 
-    def test_the_lower_max_workers_wins(self) -> None:
+    def test_local_max_workers_wins_either_way(self) -> None:
         self.write("home", "max_workers = 4\n")
-        for local, expected in (("2", "2"), ("8", "4")):
+        for local, expected in (("2", "2"), ("8", "8")):
             with self.subTest(local):
                 self.write("local.ini", f"max_workers = {local}\n")
                 self.assertEqual(self.load().get("max_workers"), expected)
@@ -172,7 +172,7 @@ class Resolution(Files):
 
 class Command(Files):
     def test_shows_every_winner_its_source_and_what_it_overrode(self) -> None:
-        self.write("config.ini", "schema = 1\nsource = github\nkeep_slices = no\nreview = required\naudit = optional\n[source]\nlaunchable_label = ready\n")
+        self.write("config.ini", "schema = 1\nsource = github\nkeep_slices = no\nreview = required\naudit = none\n[source]\nlaunchable_label = ready\n")
         self.write("home", "agent = claude\nmax_workers = 4\nlauncher = tmux\n[design]\nmodel = opus\n")
         self.write("profiles/fast.ini", "[design]\nmodel = sonnet\neffort = low\n")
         self.write("local.ini", "profile = fast\nmax_workers = 6\n[work]\nagent = codex\n")
@@ -186,10 +186,10 @@ class Command(Files):
             ("source.launchable_label", "ready", team + "7"),
             ("keep_slices", "no", team + "3"),
             ("review", "required", team + "4"),
-            ("audit", "optional", team + "5"),
+            ("audit", "none", team + "5"),
             ("agent", "claude", home + "1"),
-            ("max_workers", "4", home + "2"),
-            ("overrode", "6", local + "2"),
+            ("max_workers", "6", local + "2"),
+            ("overrode", "4", home + "2"),
             ("launcher", "tmux", home + "3"),
             ("profile", "fast", local + "1"),
             ("design.agent", "claude", home + "1"),

@@ -5,7 +5,7 @@ from pathlib import Path
 from typing import Callable, NamedTuple, Optional
 
 from braid import BraidError
-from braid.run import git
+from braid.model.repo import primary_checkout
 
 SCHEMA = "1"
 SEATS = ("design", "orchestrate", "work", "review", "audit")
@@ -40,8 +40,8 @@ KEYS: dict[str, Key] = {
     "source": Key("team", _name, NAME),
     "source.launchable_label": Key("team", bool, TEXT),
     "keep_slices": _choice("yes", "no"),
-    "review": _choice("required", "optional"),
-    "audit": _choice("required", "optional"),
+    "review": _choice("required", "none"),
+    "audit": _choice("required", "none"),
     "agent": PERSON["agent"],
     "max_workers": Key("person", _count, "a whole number above 0"),
     "launcher": Key("person", _name, NAME),
@@ -145,8 +145,6 @@ class Config:
         for label, spec in KEYS.items():
             found = [team.get(label)] if spec.owner == "team" else [_own(lines, label) for lines in person]
             lines = [line for line in found if line]
-            if label == "max_workers":
-                lines.sort(key=lambda line: int(line.value))
             if lines:
                 self.entries[label] = Entry(lines[0], lines[1:])
 
@@ -158,14 +156,6 @@ class Config:
             raise BraidError(f"{label} is not set — the team sets it in {shown(self.team) if self.team else '.braid/config.ini'}")
         files = [shown(self.local)] if self.local else []
         raise BraidError(f"{label} is not set — set it in {' or '.join([*files, shown(self.home)])}")
-
-
-def primary_checkout(cwd: Path) -> Optional[Path]:
-    try:
-        common = git("rev-parse", "--git-common-dir", cwd=cwd)
-    except BraidError:
-        return None
-    return (cwd / common).resolve().parent
 
 
 def load(cwd: Path) -> Config:

@@ -8,11 +8,11 @@ from abc import ABC
 from dataclasses import dataclass
 from pathlib import Path
 from types import ModuleType
-from typing import Optional, TypeVar, cast
+from typing import TypeVar, cast
 
 from braid import BraidError
+from braid.model.repo import primary_checkout
 from braid.plugins import KINDS
-from braid.run import git
 
 API = 1
 BUILTIN = Path(__file__).resolve().parents[2] / "plugins"
@@ -30,14 +30,6 @@ class Found:
 
 def machine() -> Path:
     return Path(os.environ["HOME"]) / ".config" / "braid" / "plugins"
-
-
-def primary_checkout() -> Optional[Path]:
-    try:
-        common = git("rev-parse", "--git-common-dir")
-    except BraidError:
-        return None
-    return (Path.cwd() / common).resolve().parent
 
 
 def roots() -> list[tuple[str, Path]]:
