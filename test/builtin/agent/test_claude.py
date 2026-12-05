@@ -123,9 +123,10 @@ class Hooks(unittest.TestCase):
         (self.run_dir / "report.md").write_text("did it\n")
         (self.worktree / "stray.txt").write_text("y\n")
 
+        # Sent back to commit, the worker is still working: a stopped state now would end braid wait early.
         stop = json.loads(self.hook("Stop", {"cwd": str(subdir)}))
         self.assertEqual(stop["decision"], "block")
-        self.assertIn("state=dirty", (self.run_dir / "status").read_text())
+        self.assertFalse((self.run_dir / "status").exists())
 
         self.hook("Stop", {"cwd": str(subdir), "stop_hook_active": True})
         self.assertIn("state=dirty", (self.run_dir / "status").read_text())

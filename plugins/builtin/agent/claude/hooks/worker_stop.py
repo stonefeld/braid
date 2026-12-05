@@ -19,13 +19,14 @@ UNCOMMITTED = (
 
 def main(worktree: Path, payload: dict[str, object]) -> None:
     try:
-        dirty = worker.finish(worktree) == "dirty"
+        # stop_hook_active: this turn was already pushed back once, and blocking again would loop.
+        if worker.settled(worktree) == "dirty" and not payload.get("stop_hook_active"):
+            # Sent back to work, so no stopped state is recorded: braid wait would take it as finished.
+            ui.result(json.dumps({"decision": "block", "reason": UNCOMMITTED}))
+            return
+        worker.finish(worktree)
     except BraidError:
         return
-
-    # stop_hook_active: this turn was already pushed back once, and blocking again would loop.
-    if dirty and not payload.get("stop_hook_active"):
-        ui.result(json.dumps({"decision": "block", "reason": UNCOMMITTED}))
 
 
 def _payload() -> dict[str, object]:
