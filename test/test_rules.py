@@ -9,17 +9,6 @@ ROOT = Path(__file__).resolve().parents[1]
 ROOTS = ("braid", "plugins", "test", "bin")
 ENGINE = ("braid", "plugins")
 FIRST_PARTY = {"braid", "test"}
-# The shell engine's suites, the reference until it is deleted; each must still exist, so the list cannot go stale.
-OLD_ENGINE = {
-    "test/agents.sh",
-    "test/compat.sh",
-    "test/e2e.sh",
-    "test/schedule.sh",
-    "test/slice.sh",
-    "test/ask.py",
-    "test/codex_session.py",
-    "test/multibyte.py",
-}
 # The top-level modules of Python 3.9 that newer versions still ship.
 STDLIB = set(
     """
@@ -49,7 +38,7 @@ def ours(roots: tuple[str, ...] = ROOTS) -> Iterator[tuple[str, Path]]:
     for top in roots:
         for path in sorted((ROOT / top).rglob("*")):
             name = str(path.relative_to(ROOT))
-            if path.is_file() and "__pycache__" not in path.parts and name not in OLD_ENGINE:
+            if path.is_file() and "__pycache__" not in path.parts:
                 yield name, path
 
 
@@ -139,10 +128,6 @@ class Rules(unittest.TestCase):
                     imported = [a.name.split(".")[2] for a in node.names if a.name.startswith("braid.commands.")]
                 with self.subTest(name):
                     self.assertFalse(commands & set(imported), f"braid/commands/{name}.py imports {sorted(commands & set(imported))}")
-
-    def test_old_engine_exemptions_exist(self) -> None:
-        for name in OLD_ENGINE:
-            self.assertTrue((ROOT / name).exists(), f"{name} is gone; drop it from OLD_ENGINE")
 
     def test_ci_runs_every_check_on_macos_and_linux_with_3_9(self) -> None:
         workflows = "\n".join(p.read_text() for p in (ROOT / ".github" / "workflows").glob("*.y*ml"))

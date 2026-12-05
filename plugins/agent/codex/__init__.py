@@ -12,7 +12,7 @@ from braid.run import run
 from . import sessions
 
 api = 1
-# The worktree is the confinement; workspace-write would only take the network away (see lib/agents/codex.sh).
+# The worktree is the confinement; workspace-write would only take the network away.
 ACCESS = ["--sandbox", "danger-full-access"]
 # What Codex documents for model_reasoning_effort, for when its own catalog cannot be read.
 DOCUMENTED_EFFORTS = ["minimal", "low", "medium", "high", "xhigh"]
