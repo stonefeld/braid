@@ -134,4 +134,6 @@ class Rules(unittest.TestCase):
         for target in ("format", "lint", "types", "shellcheck", "test"):
             self.assertRegex(workflows, rf"run: make {target}\n")
         self.assertRegex(workflows, r"python-version:\s*[\"']?3\.9[\"']?\s")
+        # The interpreter the tests run on is asserted, not assumed.
+        self.assertIn("sys.version_info[:2] == (3, 9)", workflows)
         self.assertRegex(workflows, r"os: \[.*ubuntu-.*macos-.*\]|os: \[.*macos-.*ubuntu-.*\]")

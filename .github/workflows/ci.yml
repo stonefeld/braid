@@ -27,7 +27,10 @@ jobs:
     runs-on: ${{ matrix.os }}
     steps:
       - uses: actions/checkout@v4
-      - uses: actions/setup-python@v5
+      # uv carries 3.9 builds for every runner; setup-python dropped them from Ubuntu 26.04.
+      - uses: astral-sh/setup-uv@v6
         with:
           python-version: "3.9"
+          activate-environment: true
+      - run: python3 -c 'import sys; assert sys.version_info[:2] == (3, 9), sys.version'
       - run: make test
