@@ -18,3 +18,11 @@ def run(program: str, *args: str, cwd: Optional[Union[str, Path]] = None) -> str
 
 def git(*args: str, cwd: Optional[Union[str, Path]] = None) -> str:
     return run("git", *args, cwd=cwd)
+
+
+# On the terminal braid has, for a session a person or an orchestrator watches; returns its exit status.
+def attached(program: str, *args: str, cwd: Optional[Union[str, Path]] = None) -> int:
+    try:
+        return subprocess.run([program, *args], cwd=cwd).returncode
+    except OSError as e:
+        raise BraidError(f"cannot run {program}: {e.strerror}: {e.filename}") from None
