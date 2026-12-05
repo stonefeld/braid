@@ -162,6 +162,17 @@ def overlap(workers: list[Worker]) -> dict[str, list[str]]:
     return dict(sorted(shared.items()))
 
 
+def table(states: list[tuple[Worker, str]]) -> list[str]:
+    """Each worker's state, then the files two of them both changed."""
+    lines = [f"  {state:<15} {w.branch:<40} {w.worktree}" for w, state in states] or ["no workers"]
+    shared = overlap([w for w, _ in states])
+    if shared:
+        lines.append("\noverlap — these workers changed the same file; land them in one order and expect the second to conflict:")
+    for path, slices in shared.items():
+        lines.append(f"  {path:<40} {', '.join(slices)}")
+    return lines
+
+
 def settled(worktree: Path) -> str:
     """What a stopped worker is, asked of git now. Uncommitted work outranks a report, which a rebase would make a lie."""
     if git("status", "--porcelain", cwd=worktree):

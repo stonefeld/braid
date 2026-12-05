@@ -1,8 +1,8 @@
 from pathlib import Path
 
 from braid import BraidError, ui
-from braid.commands import spawn
-from braid.domain import config, plan, worker
+from braid.domain import config, plan, seat, worker
+from braid.domain.hire import hire
 from braid.domain.repo import primary_checkout
 from braid.domain.slice import parse
 from braid.plugins import Source
@@ -65,7 +65,9 @@ def run(args: list[str]) -> int:
     failed = 0
     for slice_id in todo[:free]:
         try:
-            spawn.run([feature, slice_id])
+            work, hired = hire(here, feature, slice_id)
+            ui.result(seat.line(work))
+            ui.result(f"{hired.branch} at {hired.worktree}, in {hired.launcher}")
         except BraidError as e:
             ui.error(f"{slice_id} did not launch: {e}")
             failed += 1

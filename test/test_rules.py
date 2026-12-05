@@ -124,6 +124,22 @@ class Rules(unittest.TestCase):
                     open_fences.append(fence[1])
             self.assertEqual(open_fences, [], f"{path.relative_to(ROOT)}: a code fence never closed")
 
+    # What two commands share lives in braid/domain/; the registry in braid/commands/__init__.py is the one importer.
+    def test_no_command_imports_another(self) -> None:
+        commands = {path.stem for path in (ROOT / "braid" / "commands").glob("*.py")} - {"__init__"}
+        for name in sorted(commands):
+            path = ROOT / "braid" / "commands" / f"{name}.py"
+            for node in nodes(path):
+                imported: list[str] = []
+                if isinstance(node, ast.ImportFrom) and node.module == "braid.commands":
+                    imported = [a.name for a in node.names]
+                elif isinstance(node, ast.ImportFrom) and node.module and node.module.startswith("braid.commands."):
+                    imported = [node.module.split(".")[2]]
+                elif isinstance(node, ast.Import):
+                    imported = [a.name.split(".")[2] for a in node.names if a.name.startswith("braid.commands.")]
+                with self.subTest(name):
+                    self.assertFalse(commands & set(imported), f"braid/commands/{name}.py imports {sorted(commands & set(imported))}")
+
     def test_old_engine_exemptions_exist(self) -> None:
         for name in OLD_ENGINE:
             self.assertTrue((ROOT / name).exists(), f"{name} is gone; drop it from OLD_ENGINE")

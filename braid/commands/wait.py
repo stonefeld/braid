@@ -2,7 +2,6 @@ import time
 from pathlib import Path
 
 from braid import BraidError, ui
-from braid.commands.status import table
 from braid.domain import worker
 from braid.domain.repo import primary_checkout
 from braid.run import git
@@ -33,11 +32,13 @@ def run(args: list[str]) -> int:
     while True:
         states = worker.states(worker.hired(checkout, rest[0] if rest else "*"))
         elapsed = int(time.time() - started)
-        if not any(state == "working" for _, state in states):
-            table(states)
+        settled = not any(state == "working" for _, state in states)
+        if settled or elapsed >= timeout:
+            for line in worker.table(states):
+                ui.result(line)
+        if settled:
             return 0
         if elapsed >= timeout:
-            table(states)
             ui.error(f"still working after {elapsed}s — run braid wait again")
             return 3
         ui.progress(f"waiting… {elapsed}s")

@@ -2,7 +2,6 @@ from pathlib import Path
 from typing import Optional
 
 from braid import BraidError, ui
-from braid.commands import gate
 from braid.domain import config, hooks, seat, worker
 from braid.domain.repo import checked_out
 from braid.plugins import Agent
@@ -45,7 +44,7 @@ def run(args: list[str]) -> Optional[int]:
     (w.worktree / worker.RUN / BEFORE).unlink()
     ui.result(f"{w.base} is at {git('rev-parse', '--short', 'HEAD', cwd=feature)}")
     try:
-        gate.check(feature, {"BRAID_WORKTREE": str(feature)})
+        hooks.check_gate(feature, {"BRAID_WORKTREE": str(feature)})
     except BraidError as e:
         ui.result(f"{e}\n{w.base} is red since landing {w.slice}. Fix it there in its own commit, or undo this landing, all of it:")
         ui.result(f"  git -C {feature} reset --hard {before}")

@@ -31,6 +31,14 @@ def gate(checkout: Path) -> Path:
     return hook
 
 
+def check_gate(checkout: Path, env: dict[str, str]) -> None:
+    """Run the gate in `checkout`; red raises, naming its log."""
+    gate(checkout)
+    status = run(checkout, "gate", checkout, env)
+    if status:
+        raise BraidError(f"the gate exited {status}; its output is in {checkout / LOGS / 'gate.log'}")
+
+
 def run(checkout: Path, name: str, cwd: Path, env: dict[str, str]) -> Optional[int]:
     """The hook's exit status, its output in `cwd`'s .braid/run/logs/<name>.log; None when there is no such hook."""
     hook = find(checkout, name)

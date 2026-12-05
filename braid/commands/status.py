@@ -21,7 +21,8 @@ def run(args: list[str]) -> None:
         raise BraidError("not in a git repository — braid status runs in a feature's checkout")
     states = worker.states(worker.hired(checkout, args[0] if args else "*"))
 
-    table(states)
+    for line in worker.table(states):
+        ui.result(line)
     if any(state == "working" for _, state in states):
         return
     features = sorted({w.feature for w, _ in states})
@@ -29,19 +30,6 @@ def run(args: list[str]) -> None:
         _next(here, checkout, args[0] if args else features[0], states)
     else:
         ui.result("name the feature to see what to run next: braid status <feature>")
-
-
-def table(states: list[tuple[worker.Worker, str]]) -> None:
-    if not states:
-        ui.result("no workers")
-    for w, state in states:
-        ui.result(f"  {state:<15} {w.branch:<40} {w.worktree}")
-
-    shared = worker.overlap([w for w, _ in states])
-    if shared:
-        ui.result("\noverlap — these workers changed the same file; land them in one order and expect the second to conflict:")
-    for path, slices in shared.items():
-        ui.result(f"  {path:<40} {', '.join(slices)}")
 
 
 def _next(here: Path, checkout: Path, feature: str, states: list[tuple[worker.Worker, str]]) -> None:

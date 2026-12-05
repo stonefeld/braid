@@ -2,7 +2,6 @@ import shutil
 from pathlib import Path
 
 from braid import BraidError, ui
-from braid.commands import gate
 from braid.domain import config, hooks, seat, worker
 from braid.domain.repo import checked_out, primary_checkout
 from braid.plugins import Agent, Launcher, Source, supports
@@ -105,7 +104,7 @@ def _feature(feature: str) -> None:
     missing = [slice_id for slice_id in source.slices(feature) if slice_id not in landed]
     if missing:
         raise BraidError(f"{feature} is not done — not landed: {', '.join(missing)}")
-    gate.check(here, {"BRAID_WORKTREE": str(here), "BRAID_FEATURE": feature})
+    hooks.check_gate(here, {"BRAID_WORKTREE": str(here), "BRAID_FEATURE": feature})
     if settings.get("audit") == "required":
         audit = here / ".braid" / "run" / "audit.md"
         try:
