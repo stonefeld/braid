@@ -12,7 +12,7 @@ from braid.plugins.base import Agent, Launcher, supports
 from braid.plugins.contract import check
 from braid.plugins.loader import plugin
 
-ROOT = Path(__file__).resolve().parents[1]
+ROOT = Path(__file__).resolve().parents[2]
 
 AGENT = """
 from pathlib import Path

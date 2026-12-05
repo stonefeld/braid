@@ -14,7 +14,7 @@ from braid.commands import init
 from braid.domain import config, schema, seat
 from braid.errors import BraidError
 
-ROOT = Path(__file__).resolve().parents[1]
+ROOT = Path(__file__).resolve().parents[2]
 BRAID = str(ROOT / "bin" / "braid")
 STUB = """
 import sys

@@ -9,7 +9,7 @@ from unittest import mock
 from braid.domain import config
 from braid.errors import BraidError
 
-ROOT = Path(__file__).resolve().parents[1]
+ROOT = Path(__file__).resolve().parents[2]
 BRAID = str(ROOT / "bin" / "braid")
 
 

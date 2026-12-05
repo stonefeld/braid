@@ -12,7 +12,7 @@ from braid.domain.plan import document, lines, waves
 from braid.domain.slice import Slice
 from braid.errors import BraidError
 
-ROOT = Path(__file__).resolve().parents[1]
+ROOT = Path(__file__).resolve().parents[2]
 
 # A stub tracker: issues live as <state>/<n>.json, {"title", "body", "children", "labels"}.
 FAKE_GH = """#!/usr/bin/env python3

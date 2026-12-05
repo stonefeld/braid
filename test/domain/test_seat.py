@@ -10,7 +10,7 @@ from braid.domain import config, seat
 from braid.errors import BraidError
 from braid.plugins.base import Agent, Model
 
-ROOT = Path(__file__).resolve().parents[1]
+ROOT = Path(__file__).resolve().parents[2]
 BRAID = str(ROOT / "bin" / "braid")
 
 # An agent that records what it was started with, and leaves a verdict when its prompt asks for one.

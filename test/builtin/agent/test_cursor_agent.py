@@ -6,7 +6,7 @@ from braid.plugins.base import Agent
 from braid.plugins.contract import check
 from braid.plugins.loader import Found, load
 
-ROOT = Path(__file__).resolve().parents[1]
+ROOT = Path(__file__).resolve().parents[3]
 PROMPT = "do the thing"
 
 

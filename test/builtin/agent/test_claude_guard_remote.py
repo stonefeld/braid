@@ -8,7 +8,7 @@ import unittest
 from pathlib import Path
 from typing import Optional
 
-ROOT = Path(__file__).resolve().parents[1]
+ROOT = Path(__file__).resolve().parents[3]
 HOOK = ROOT / "plugins" / "builtin" / "agent" / "claude" / "hooks" / "guard_remote.py"
 
 # Assembled at runtime so this file's own text cannot trip a guard reading it.

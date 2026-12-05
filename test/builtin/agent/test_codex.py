@@ -13,7 +13,7 @@ from braid.plugins.base import Agent, Model, Turn
 from braid.plugins.contract import check
 from braid.plugins.loader import BUILTIN, Found, load
 
-ROOT = Path(__file__).resolve().parents[1]
+ROOT = Path(__file__).resolve().parents[3]
 CODEX = load(Found("agent", "codex", "braid", BUILTIN / "agent" / "codex"))
 SPOKEN = "Implementá el alta — “usuarios” y contraseñas…\nsecond line, with a 'quote' and a $dollar"
 CATALOG = {

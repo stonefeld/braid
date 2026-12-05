@@ -11,7 +11,7 @@ from braid.plugins.base import Agent
 from braid.plugins.contract import check
 from braid.plugins.loader import BUILTIN, Found, load
 
-ROOT = Path(__file__).resolve().parents[1]
+ROOT = Path(__file__).resolve().parents[3]
 CONTRACT = "# Worker contract\n\nYou never touch the remote.\n"
 
 
