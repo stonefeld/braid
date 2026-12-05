@@ -2,8 +2,7 @@ import difflib
 import shutil
 from pathlib import Path
 
-from braid import BraidError, ui
-from braid.commands import version
+from braid import BraidError, ui, version
 from braid.plugins import KINDS
 from braid.plugins.contract import check
 from braid.plugins.loader import BUILTIN, checked, everything, find, load, machine
@@ -49,7 +48,7 @@ def fork(kind: str, name: str) -> None:
         raise BraidError(f"no built-in {kind} '{name}' in {BUILTIN / kind}")
     folder = vacant(kind, name)
     shutil.copytree(builtin, folder, ignore=shutil.ignore_patterns("__pycache__"))
-    (folder / FORKED).write_text(version.number() + "\n")
+    (folder / FORKED).write_text(version() + "\n")
     ui.result(f"forked {builtin} into {folder} — it shadows the built-in until braid plugin drop {kind} {name}")
 
 
@@ -57,7 +56,7 @@ def diff(kind: str, name: str) -> None:
     folder, builtin = machine() / kind / name, BUILTIN / kind / name
     if not (folder / FORKED).is_file():
         raise BraidError(f"no fork of {kind} '{name}' in {machine() / kind} — braid plugin fork {kind} {name}")
-    ui.result(f"fork of braid {(folder / FORKED).read_text().strip()} at {folder}, against braid {version.number()}")
+    ui.result(f"fork of braid {(folder / FORKED).read_text().strip()} at {folder}, against braid {version()}")
     names = sorted(files(folder) | files(builtin))
     lines = [line.rstrip("\n") for n in names for line in difflib.unified_diff(text(folder / n), text(builtin / n), f"fork/{n}", f"braid/{n}")]
     for line in lines or ["the fork matches the built-in"]:

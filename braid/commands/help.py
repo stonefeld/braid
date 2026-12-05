@@ -10,5 +10,5 @@ def run(args: list[str]) -> None:
     ui.result()
     ui.result("usage: braid <command> [options]")
     ui.result()
-    for name, module in sorted(commands.registry().items()):
+    for name, module in sorted(commands.COMMANDS.items()):
         ui.result(f"  {name:<12} {module.summary}")

@@ -1,6 +1,7 @@
-import importlib
-import pkgutil
-from typing import Optional, Protocol, cast
+from typing import Optional, Protocol
+
+from braid.commands import config, plugin, version
+from braid.commands import help as help_
 
 
 class Command(Protocol):
@@ -9,5 +10,5 @@ class Command(Protocol):
     def run(self, args: list[str]) -> Optional[int]: ...
 
 
-def registry() -> dict[str, Command]:
-    return {m.name: cast(Command, importlib.import_module(f"{__name__}.{m.name}")) for m in pkgutil.iter_modules(__path__)}
+# One line per command; a test fails when a module in this folder is missing here.
+COMMANDS: dict[str, Command] = {"config": config, "help": help_, "plugin": plugin, "version": version}

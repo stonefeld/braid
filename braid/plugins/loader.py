@@ -11,7 +11,7 @@ from types import ModuleType
 from typing import TypeVar, cast
 
 from braid import BraidError
-from braid.model.repo import primary_checkout
+from braid.domain.repo import primary_checkout
 from braid.plugins import KINDS
 
 API = 1
@@ -47,9 +47,12 @@ def checked(kind: str, name: str) -> tuple[str, str]:
 
 
 def everything() -> list[Found]:
-    return [
-        Found(kind, init.parent.name, origin, init.parent) for origin, root in roots() for kind in KINDS for init in sorted((root / kind).glob("*/__init__.py"))
-    ]
+    found: list[Found] = []
+    for origin, root in roots():
+        for kind in KINDS:
+            for init in sorted((root / kind).glob("*/__init__.py")):
+                found.append(Found(kind, init.parent.name, origin, init.parent))
+    return found
 
 
 def find(kind: str, name: str) -> list[Found]:
@@ -67,13 +70,16 @@ def load(found: Found) -> type[ABC]:
     assert spec
     module = importlib.util.module_from_spec(spec)
     sys.modules[module_name] = module
-    writes, sys.dont_write_bytecode = sys.dont_write_bytecode, True  # a repository's .braid/ gets no __pycache__
+
+    # A repository's .braid/ gets no __pycache__.
+    writes, sys.dont_write_bytecode = sys.dont_write_bytecode, True
     try:
         loader.exec_module(module)
     except Exception as e:
         raise BraidError(f"{found.path} does not load: {type(e).__name__}: {e}") from None
     finally:
         sys.dont_write_bytecode = writes
+
     return plugin_class(found, module)
 
 
@@ -81,6 +87,7 @@ def plugin_class(found: Found, module: ModuleType) -> type[ABC]:
     api: object = getattr(module, "api", None)
     if api != API:
         raise BraidError(f"{found.path} is written for plugin api {api}, and this braid reads api {API} — set api = {API} and update it")
+
     base = KINDS[found.kind]
     classes = [c for c in vars(module).values() if inspect.isclass(c) and issubclass(c, base) and c.__module__ == module.__name__]
     if len(classes) != 1:

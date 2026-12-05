@@ -7,7 +7,7 @@ from typing import Optional
 from unittest import mock
 
 from braid import BraidError
-from braid.model import config
+from braid.domain import config
 
 ROOT = Path(__file__).resolve().parents[1]
 BRAID = str(ROOT / "bin" / "braid")
@@ -166,7 +166,7 @@ class Resolution(Files):
         self.assertEqual(self.load(self.home).get("agent", "design"), "claude")
 
     def test_no_environment_variable_is_read(self) -> None:
-        source = (ROOT / "braid" / "model" / "config.py").read_text()
+        source = (ROOT / "braid" / "domain" / "config.py").read_text()
         self.assertNotRegex(source, r"environ(?!\[\"HOME\"\])|getenv|expandvars")
 
 

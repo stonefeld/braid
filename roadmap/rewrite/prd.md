@@ -11,7 +11,7 @@ bin/braid                a few lines of shell: find python3, run the package
 braid/                   the engine
   cli.py                 argument parsing, one entry per command
   commands/              one module per command
-  model/                 feature, slice, plan, worker, seat, config
+  domain/                feature, slice, plan, worker, seat, config, the repository
   plugins/               base classes, the loader, the contract tests
   run.py                 every process braid starts goes through here
   ui.py                  every line braid prints goes through here
@@ -41,7 +41,7 @@ In a repository that uses braid:
 - **Test first.** A behaviour arrives with the test that failed without it. `unittest` only. Tests never touch the real `HOME`.
 - **The old engine is the reference, not the code.** `lib/` and `test/e2e.sh` stay in the tree until the last slice, read-only: they say what braid does today. Each slice ports the `test/e2e.sh` sections it names as black-box tests of the new `braid`, changed only where an ADR changed the behaviour.
 - **Comments**: two lines at most, only what the code cannot say; a comment that re-explains an ADR cites it instead (`# ADR 0004`).
-- **`./check.sh` green**: ruff (format and lint), basedpyright in strict mode, shellcheck, then the tests. Every function and test is typed; the linters run through `uvx`, pinned, and are never a dependency of braid itself.
+- **`make check` green**: ruff (format and lint), basedpyright in strict mode, shellcheck, then the tests; `make fix` formats and applies ruff's fixes. Every function and test is typed; the linters run through `uvx`, pinned, and are never a dependency of braid itself.
 - **Python 3.9, standard library only.** Every process through `run.py`; every printed line through `ui.py` (progress to stderr, and only on a TTY).
 - **No defaults in code** (ADR 0005): a missing value is an error naming the file and key.
 - **Known bugs** of the old engine are listed in the slice that rewrites their code, and fixed where their code is rewritten, each with its test.
