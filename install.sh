@@ -10,9 +10,8 @@
 #     --no-symlink     install the engine, link nothing
 #
 # This half is deterministic and asks nothing: it puts the engine on the machine and
-# tells you what it found. Teaching braid about a *repository* — its tracker, its test
-# command, the language it writes issues in — is `braid learn`, which is a conversation
-# with an agent and is deliberately not in this pipe.
+# tells you what it found. Teaching braid about a *repository* — its hooks — is
+# `braid learn`, which is a conversation with an agent and is deliberately not in this pipe.
 #
 # **It is two programs in one file.** Piped from curl it is a bootstrapper: it checks the
 # machine, resolves which version you asked for, downloads it, and hands over to the
@@ -29,7 +28,7 @@
 # installer's public flags, unchanged since the first release — plus environment
 # variables, which an older script ignores harmlessly. Nothing else may cross that line:
 # the inner run is whatever version you asked for, and a flag it does not know is a `die`
-# on the first thing a new user types. test/compat.sh checks this, because a contract
+# on the first thing a new user types. test/test_install.py checks this, because a contract
 # nothing verifies is a comment.
 #
 # POSIX sh on purpose. `curl | sh` runs under /bin/sh, which is dash on Debian and
@@ -98,7 +97,7 @@ SOURCE=""
 case "$0" in
     */*)
         candidate=$(cd "$(dirname "$0")" && pwd)
-        [ -d "$candidate/lib" ] && [ -f "$candidate/bin/braid" ] && SOURCE="$candidate"
+        [ -d "$candidate/braid" ] && [ -f "$candidate/bin/braid" ] && SOURCE="$candidate"
         ;;
 esac
 
@@ -222,16 +221,18 @@ VERSION=$(cat "$SOURCE/VERSION" 2>/dev/null || echo "unknown")
 
 # --- the engine ---------------------------------------------------------------
 
-# Replaced wholesale rather than merged. The engine is never edited in place — a repo's
-# own settings live in its braid.sh and in docs/agents/, never in here — so there is
-# nothing in this directory worth preserving across an install.
+# Replaced wholesale rather than merged: what a person changes lives in ~/.config/braid/
+# and a repository's .braid/, never in here. `braid upgrade` saves in-place edits first.
 rm -rf "$DATA"
 mkdir -p "$DATA"
-for part in bin braid lib docs VERSION; do
-    [ -e "$SOURCE/$part" ] && cp -R "$SOURCE/$part" "$DATA/"
+for part in bin braid plugins skills VERSION; do
+    if [ -e "$SOURCE/$part" ]; then
+        cp -R "$SOURCE/$part" "$DATA/"
+    fi
 done
-chmod +x "$DATA/bin/braid" 2>/dev/null || true
-find "$DATA/lib" -name '*.sh' -exec chmod +x {} + 2>/dev/null || true
+# A checkout that has run its tests has bytecode; it is not part of what braid ships.
+find "$DATA" -name __pycache__ -prune -exec rm -rf {} +
+chmod +x "$DATA/bin/braid"
 # --- the manifest -------------------------------------------------------------
 
 # The sha256 of every file as braid delivered it. Later, `braid upgrade` compares three
@@ -286,28 +287,48 @@ if [ "$SYMLINK" -eq 1 ]; then
     ok "braid -> $PREFIX/braid"
 fi
 
-# The skills go into the shared ~/.agents/skills/, which is the convention the agents
-# already use between them — ~/.claude/skills, ~/.codex/skills and ~/.cursor/skills
-# hold relative links into it. braid joins that rather than inventing a third place, so
-# installing once is enough however many agents are on the machine.
-#
-# The same script `braid upgrade` runs, because an install is not the only moment this
-# is true — see lib/link-skills.sh.
-sh "$DATA/lib/link-skills.sh" "$DATA" | while IFS=: read -r name into; do
-    ok "/$name →$into"
+# The skills go into the shared ~/.agents/skills/, the convention the agents already use
+# between them — ~/.claude/skills, ~/.codex/skills and ~/.cursor/skills hold relative
+# links into it. Linked and never copied, so an upgrade updates them with everything
+# else; a directory that is not a link is somebody's own and is left alone. Only where an
+# agent keeps a home: creating ~/.agents on a machine with no agent is braid leaving a mark.
+SHARED="$HOME/.agents/skills"
+
+link_skill() {
+    if [ -d "$2" ] && [ ! -L "$2" ]; then
+        return 1
+    fi
+    rm -f "$2"
+    ln -s "$1" "$2"
+}
+
+for skill in "$DATA"/skills/*/; do
+    [ -d "$skill" ] || continue
+    name=$(basename "$skill")
+    linked=""
+    for agent_dir in "$HOME/.claude/skills" "$HOME/.codex/skills" "$HOME/.cursor/skills"; do
+        [ -d "$(dirname "$agent_dir")" ] || continue
+        mkdir -p "$SHARED" "$agent_dir"
+        link_skill "${skill%/}" "$SHARED/$name" || continue
+        # An agent's skills directory that is itself a link to the shared one already has
+        # the skill; linking into it again would replace the shared link with a loop.
+        if [ "$(cd "$agent_dir" && pwd -P)" != "$(cd "$SHARED" && pwd -P)" ]; then
+            link_skill "../../.agents/skills/$name" "$agent_dir/$name" || continue
+        fi
+        linked="$linked $(basename "$(dirname "$agent_dir")")"
+    done
+    [ -z "$linked" ] || ok "/$name →$linked"
 done
 
 # --- what is on this machine --------------------------------------------------
 
 # Reported, not decided. Which agents a *repository* supports is a committed decision
 # made in `braid init`; what happens to be on this PATH is not it.
-# From what was just installed, never a list typed here: one written by hand is a
-# second answer to "which agents does braid know about", and it was already missing
-# one. `generic` is not a binary, so asking PATH about it excludes it for free.
+# From the agent plugins just installed, never a list typed here.
 found=""
-for adapter in "$DATA"/lib/agents/*.sh; do
-    [ -f "$adapter" ] || continue
-    agent=$(basename "$adapter" .sh)
+for plugin in "$DATA"/plugins/agent/*/; do
+    [ -d "$plugin" ] || continue
+    agent=$(basename "$plugin")
     command -v "$agent" >/dev/null 2>&1 && found="$found $agent"
 done
 if [ -n "$found" ]; then
@@ -335,6 +356,5 @@ say "  next: from inside a repository you want to use braid in, run"
 say ""
 say "      braid init"
 say ""
-say "  it asks a handful of questions and writes braid.sh. Everything above this line"
-say "  was mechanical; that part has to read your code."
+say "  it writes .braid/ and asks once. Everything above this line was mechanical."
 say ""
