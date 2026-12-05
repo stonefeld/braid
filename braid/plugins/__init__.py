@@ -125,6 +125,14 @@ class Source(ABC):
     def read(self, feature: str, slice_id: str) -> str:
         """The slice's markdown; raise BraidError saying why when it cannot be read."""
 
+    @abstractmethod
+    def plan(self, feature: str) -> str:
+        """The feature's plan document as it stands, empty when there is none yet; raise BraidError when it cannot be read."""
+
+    @abstractmethod
+    def write_plan(self, feature: str, text: str) -> str:
+        """Store `text` as the feature's plan document and return where it went, for a person to read."""
+
 
 KINDS: dict[str, type[ABC]] = {"agent": Agent, "launcher": Launcher, "source": Source}
 

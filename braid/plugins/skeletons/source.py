@@ -14,3 +14,9 @@ class Plugin(Source):
 
     def read(self, feature: str, slice_id: str) -> str:
         raise BraidError(f"source {NAME} cannot read slices yet — write read in {__file__}")
+
+    def plan(self, feature: str) -> str:
+        raise BraidError(f"source {NAME} cannot read a plan yet — write plan in {__file__}")
+
+    def write_plan(self, feature: str, text: str) -> str:
+        raise BraidError(f"source {NAME} cannot write a plan yet — write write_plan in {__file__}")

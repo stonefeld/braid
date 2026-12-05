@@ -1,6 +1,6 @@
 from typing import Optional, Protocol
 
-from braid.commands import config, plugin, version
+from braid.commands import config, plan, plugin, version
 from braid.commands import help as help_
 
 
@@ -11,4 +11,4 @@ class Command(Protocol):
 
 
 # One line per command; a test fails when a module in this folder is missing here.
-COMMANDS: dict[str, Command] = {"config": config, "help": help_, "plugin": plugin, "version": version}
+COMMANDS: dict[str, Command] = {"config": config, "help": help_, "plan": plan, "plugin": plugin, "version": version}

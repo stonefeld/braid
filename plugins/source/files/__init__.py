@@ -1,0 +1,42 @@
+import re
+from pathlib import Path
+
+from braid import BraidError
+from braid.plugins import Source
+from braid.run import git
+
+api = 1
+FOLDER = "roadmap"
+NOT_SLICES = ("prd", "plan", "README")
+FEATURE = re.compile(r"[A-Za-z0-9][A-Za-z0-9._-]*")
+
+
+class Files(Source):
+    """Slices as markdown in roadmap/<feature>/ of the checkout braid runs in; the plan is plan.md beside them."""
+
+    def slices(self, feature: str) -> list[str]:
+        folder = _folder(feature)
+        if not folder.is_dir():
+            raise BraidError(f"no feature at {folder} — a feature is a folder, and its slices are the markdown files in it")
+        return [path.stem for path in sorted(folder.glob("*.md")) if path.stem not in NOT_SLICES]
+
+    def read(self, feature: str, slice_id: str) -> str:
+        path = _folder(feature) / f"{slice_id}.md"
+        if not path.is_file():
+            raise BraidError(f"no slice at {path}")
+        return path.read_text(encoding="utf-8")
+
+    def plan(self, feature: str) -> str:
+        path = _folder(feature) / "plan.md"
+        return path.read_text(encoding="utf-8") if path.is_file() else ""
+
+    def write_plan(self, feature: str, text: str) -> str:
+        path = _folder(feature) / "plan.md"
+        path.write_text(text, encoding="utf-8")
+        return str(path)
+
+
+def _folder(feature: str) -> Path:
+    if not FEATURE.fullmatch(feature):
+        raise BraidError(f"'{feature}' is not a feature name — letters, digits, '.', '_' or '-'")
+    return Path(git("rev-parse", "--show-toplevel")) / FOLDER / feature
