@@ -1,0 +1,77 @@
+import shutil
+from pathlib import Path
+
+from braid import BraidError, ui
+from braid.domain import hooks, seat, worker
+from braid.domain.repo import checked_out, primary_checkout
+from braid.plugins import Agent, Launcher, supports
+from braid.plugins.loader import plugin
+from braid.run import git
+
+summary = "tear down a worker whose work has landed: its worktree, its branch and its session, its report kept"
+USAGE = "usage: braid reap [--force] <slice>"
+
+
+def run(args: list[str]) -> None:
+    force = "--force" in args
+    rest = [arg for arg in args if arg != "--force"]
+    if len(rest) != 1 or rest[0].startswith("-"):
+        raise BraidError(USAGE)
+
+    here = Path(git("rev-parse", "--show-toplevel"))
+    w = worker.find(here, rest[0])
+    checkout = primary_checkout(here) or here
+    agent = plugin(Agent, w.agent)
+    state = worker.state(w, agent)
+    if state not in worker.STOPPED and not force:
+        raise BraidError(
+            f"{w.slice} is {state}, not stopped — reaping it now kills it mid-turn. Wait for it: braid wait, or stop it: braid reap --force {w.slice}"
+        )
+
+    # Recorded first, so nothing that fails below can lose the fact that the slice landed.
+    if worker.landed(w):
+        git("update-ref", worker.landed_ref(w), w.branch, cwd=checkout)
+    else:
+        unlanded = int(git("rev-list", "--count", f"{w.base}..{w.branch}", cwd=checkout))
+        if not force:
+            raise BraidError(_unlanded(w, unlanded))
+        ui.result(f"{w.branch}: losing {unlanded} commit{'s' if unlanded != 1 else ''} that are not in {w.base} (--force)")
+
+    report = w.worktree / worker.RUN / "report.md"
+    if report.is_file():
+        kept = seat.run_folder(checkout) / "reports" / w.feature / f"{w.slice}.md"
+        kept.parent.mkdir(parents=True, exist_ok=True)
+        shutil.copyfile(report, kept)
+        ui.result(f"report kept: {kept}")
+    _teardown(w, here, checkout)
+
+    # Forgotten while the worktree still exists: a launcher that owns it removes it then.
+    launcher = plugin(Launcher, w.launcher)
+    if supports(launcher, "forget"):
+        launcher.forget(w.worktree)
+    if w.worktree.exists():
+        git("worktree", "remove", "--force", str(w.worktree), cwd=checkout)
+    git("worktree", "prune", cwd=checkout)
+    git("branch", "-D", w.branch, cwd=checkout)
+    ui.result(f"reaped {w.slice}")
+
+    # Last, once nothing is still writing to the sessions.
+    if supports(agent, "archive"):
+        agent.archive(w.worktree, float(w.created))
+
+
+def _unlanded(w: worker.Worker, unlanded: int) -> str:
+    if unlanded == 0:
+        return f"{w.branch} has made no commits — there is nothing of it to keep. Drop it: braid reap --force {w.slice}"
+    return f"{w.branch} has {unlanded} commits that are not in {w.base} — land it first: braid land {w.slice}, or lose them: braid reap --force {w.slice}"
+
+
+def _teardown(w: worker.Worker, here: Path, checkout: Path) -> None:
+    """The feature's teardown hook undoes what setup made outside the worktree; its failure is said, and never fails a reap."""
+    feature = checked_out(here, w.base) or here
+    status = hooks.run(feature, "teardown", w.worktree, w.environment())
+    if status:
+        kept = seat.run_folder(checkout) / "logs" / f"{w.feature}-{w.slice}-teardown.log"
+        kept.parent.mkdir(exist_ok=True)
+        shutil.copyfile(w.worktree / hooks.LOGS / "teardown.log", kept)
+        ui.result(f"the teardown hook exited {status}; its output is in {kept} — undo by hand what it did not")

@@ -6,6 +6,7 @@ from pathlib import Path
 from typing import NamedTuple, Optional
 
 from braid import BraidError
+from braid.domain.repo import worktrees
 from braid.plugins import Agent, supports
 from braid.run import git
 
@@ -13,6 +14,7 @@ RUN = Path(".braid") / "run"
 # Nothing on disk or in the agent's sessions has moved for this long: somebody should go and read it.
 STALE_AFTER = 20 * 60
 STOPPED = ("done", "done-no-report", "dirty")
+LANDED = "refs/braid/landed"
 
 
 class Worker(NamedTuple):
@@ -73,6 +75,41 @@ def load(worktree: Path) -> Worker:
     if missing:
         raise BraidError(f"{path} lacks {', '.join(missing)} — braid spawn wrote it, and nothing else should")
     return Worker(worktree, *(fields[name] for name in Worker._fields[1:]))
+
+
+def find(checkout: Path, slice_id: str) -> Worker:
+    """The worker on `slice_id`; when two features have one, the one cut from the branch checked out here."""
+    found = [load(path) for path in worktrees(checkout) if (path / RUN / "worker").is_file()]
+    matching = [w for w in found if w.slice == slice_id]
+    if len(matching) > 1:
+        here = git("rev-parse", "--abbrev-ref", "HEAD", cwd=checkout)
+        matching = [w for w in matching if w.base == here] or matching
+
+    if not matching:
+        raise BraidError(f"no worker on slice '{slice_id}'")
+    if len(matching) > 1:
+        bases = ", ".join(w.base for w in matching)
+        raise BraidError(f"{len(matching)} workers on slice '{slice_id}', cut from {bases} — check out the one you mean")
+    return matching[0]
+
+
+def landed_ref(worker: Worker) -> str:
+    """Filed under the feature, so another feature's slice of the same id is not read as landed."""
+    return f"{LANDED}/{worker.feature}/{worker.slice}"
+
+
+def landed(worker: Worker) -> bool:
+    """Marked landed, or with commits of its own that are all in its base already."""
+    if git("for-each-ref", landed_ref(worker), cwd=worker.worktree):
+        return True
+    # A branch still on the commit it was cut from is in its base too, and has landed nothing.
+    if git("rev-parse", worker.branch, cwd=worker.worktree) == worker.base_sha:
+        return False
+    try:
+        git("merge-base", "--is-ancestor", worker.branch, worker.base, cwd=worker.worktree)
+    except BraidError:
+        return False
+    return True
 
 
 def settled(worktree: Path) -> str:

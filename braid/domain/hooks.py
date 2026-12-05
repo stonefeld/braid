@@ -24,6 +24,13 @@ def find(checkout: Path, name: str) -> Optional[Path]:
     return hook
 
 
+def gate(checkout: Path) -> Path:
+    hook = find(checkout, "gate")
+    if hook is None:
+        raise BraidError(f"no gate hook in {checkout / FOLDER} — write one, even one that exits 0 when there is nothing to check (ADR 0004)")
+    return hook
+
+
 def run(checkout: Path, name: str, cwd: Path, env: dict[str, str]) -> Optional[int]:
     """The hook's exit status, its output in `cwd`'s .braid/run/logs/<name>.log; None when there is no such hook."""
     hook = find(checkout, name)
