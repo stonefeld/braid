@@ -22,7 +22,7 @@ As each decision settles, write it down then, not at the end:
 
 ## 3. Cut the slices
 
-Each slice is one piece a single worker finishes in one session, in its own worktree, without editing the files another slice of the same wave edits. Write each to the configured source (`braid config` shows `source`; with `files` it is `roadmap/<feature>/<id>.md`):
+Each slice is one piece a single worker finishes in one session, in its own worktree, without editing the files another slice of the same wave edits. Write each to the configured source (`braid config` shows `source`; with `files` it is `<folder>/<feature>/<id>.md`, the folder under `[source]`):
 
 ~~~markdown
 ```braid

@@ -9,22 +9,22 @@ The decisions are in `docs/adr/0001`–`0007` and the vocabulary in `GLOSSARY.md
 ```
 bin/braid                a few lines of shell: find python3, run the package
 braid/                   the engine
-  cli.py                 argument parsing, one entry per command
+  cli.py                 the command table, help, and dispatch
   commands/              one module per command
   domain/                feature, slice, plan, worker, seat, config, the repository
-  plugins/               base classes, the loader, the contract tests
+  plugins/               base classes, the loader, the contract tests, the templates
   run.py                 every process braid starts goes through here
   ui.py                  every line braid prints goes through here
-plugins/                 built-ins: agent/{claude,codex,cursor-agent}, launcher/{orca,tmux,herdr,detached}, source/{files,github}
+plugins/builtin/         agent/{claude,codex,cursor-agent}, launcher/{orca,tmux,herdr,detached}, source/{files,github}, each <name>/plugin.py
 skills/                  braid-design, braid-plan, braid-orchestrate, braid-review, braid-audit, braid-learn
-test/                    unittest, run by ./test.sh
+test/                    unittest, mirroring the tree; test/scenarios/ end to end; run by ./test.sh
 ```
 
 In a repository that uses braid:
 
 ```
 .braid/
-  config.ini      the team's: source, keep_slices, review, audit, schema
+  config.ini      the team's: source and its [source] folder, keep_slices, review, audit, schema
   local.ini       the person's, for this repository; ignored by git
   profiles/       ways of working the team offers
   hooks/          setup, gate, teardown, teardown-feature — any executable, chosen by shebang

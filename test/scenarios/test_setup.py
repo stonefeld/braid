@@ -242,7 +242,9 @@ class Doctor(Machine):
         super().setUp()
         self.agent("claude", "2.0.1 (Claude Code)")
         self.agent("codex")
-        self.write(self.repo / ".braid/config.ini", "schema = 1\nsource = files\nkeep_slices = no\nreview = none\naudit = none\n")
+        self.write(
+            self.repo / ".braid/config.ini", "schema = 1\nsource = files\nkeep_slices = no\nreview = none\naudit = none\n" + "[source]\nfolder = docs/specs\n"
+        )
         sections = "".join(f"[{s}]\nmodel = default\neffort = default\nskill = braid-{s}\n" for s in ("design", "orchestrate", "work"))
         self.write(self.home_config(), "schema = 1\nagent = claude\nmax_workers = 2\nlauncher = detached\n" + sections)
 

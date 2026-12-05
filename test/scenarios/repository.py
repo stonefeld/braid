@@ -52,7 +52,7 @@ class Repository(unittest.TestCase):
         self.repo.mkdir()
         git("init", "-q", "-b", "main", cwd=self.repo)
         (self.repo / "app.txt").write_text("one\ntwo\nthree\n")
-        self.write(".braid/config.ini", "schema = 1\nsource = files\nreview = none\naudit = none\n")
+        self.write(".braid/config.ini", "schema = 1\nsource = files\nreview = none\naudit = none\n[source]\nfolder = docs/specs\n")
         self.slice("01-login", what="Add the login.")
         git("add", "-A", cwd=self.repo)
         git("commit", "-q", "-m", "initial", cwd=self.repo)
@@ -72,7 +72,7 @@ class Repository(unittest.TestCase):
 
     def slice(self, slice_id: str, complexity: str = "low", setup: str = "no", what: str = "Do nothing.", where: Optional[Path] = None) -> None:
         text = SLICE.format(id=slice_id, complexity=complexity, setup=setup, what=what)
-        self.write(f"roadmap/auth/{slice_id}.md", text, where)
+        self.write(f"docs/specs/auth/{slice_id}.md", text, where)
 
     def braid(self, *args: str, cwd: Optional[Path] = None) -> subprocess.CompletedProcess[str]:
         env = {**os.environ, "HOME": str(self.home)}

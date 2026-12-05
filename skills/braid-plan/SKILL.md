@@ -13,7 +13,7 @@ Every ticket or spec before writing any slice. Two pieces that quietly rewrite t
 
 ## 2. Write braid slices
 
-One slice per piece a single worker can finish in one session without editing what another slice of the same wave edits. Keep the author's words: their acceptance criteria and scope go into the slice's prose. Write each to the configured source (`braid config` shows `source`; with `files` it is `roadmap/<feature>/<id>.md`), starting with its block:
+One slice per piece a single worker can finish in one session without editing what another slice of the same wave edits. Keep the author's words: their acceptance criteria and scope go into the slice's prose. Write each to the configured source (`braid config` shows `source`; with `files` it is `<folder>/<feature>/<id>.md`, the folder under `[source]`), starting with its block:
 
 ```braid
 complexity: standard

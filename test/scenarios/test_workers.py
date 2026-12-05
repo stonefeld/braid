@@ -36,7 +36,7 @@ class Spawn(Repository):
         self.assertIn("Use the skill 'tdd'. .braid/run/slice.md", prompt)
         self.assertIn(".braid/run/report.md", prompt)
         self.assertIn(".braid/run/finish", prompt)
-        self.assertEqual((worktree / ".braid/run/slice.md").read_text(), (self.repo / "roadmap/auth/01-login.md").read_text())
+        self.assertEqual((worktree / ".braid/run/slice.md").read_text(), (self.repo / "docs/specs/auth/01-login.md").read_text())
         self.assertIn("# Worker contract", (worktree / ".braid/run/contract.md").read_text())
 
     def test_a_slices_complexity_outranks_its_seat(self) -> None:
@@ -83,7 +83,7 @@ class Spawn(Repository):
 
     # e2e.sh: "where the guidance used to stop" — a feature with nothing in it says which seat fills it.
     def test_a_feature_without_slices_points_at_the_design_seat(self) -> None:
-        (self.repo / "roadmap/empty").mkdir(parents=True)
+        (self.repo / "docs/specs/empty").mkdir(parents=True)
         done = self.braid("spawn", "empty", "01")
         self.assertEqual(done.returncode, 1)
         self.assertIn("braid design empty", done.stderr)

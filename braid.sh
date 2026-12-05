@@ -3,7 +3,7 @@
 
 : "${BRAID_AGENTS:=claude}"
 : "${BRAID_SLICE_SOURCE:=files}"
-: "${BRAID_FEATURES_DIR:=roadmap}"
+: "${BRAID_FEATURES_DIR:=docs/specs}"
 
 braid_provision() { :; }
 

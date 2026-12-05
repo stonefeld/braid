@@ -32,6 +32,7 @@ review = required         # required: braid land wants a review verdict of land 
 audit = required          # required: braid reap --feature wants an audit verdict of land first; or none
 
 [source]
+folder = docs/specs       # files only: slices are <folder>/<feature>/<id>.md
 launchable_label = ready  # github only: only sub-issues with this label are slices
 ```
 

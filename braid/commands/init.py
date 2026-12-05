@@ -16,7 +16,7 @@ USAGE = "usage: braid init [--yes]"
 # Watched before unwatched; detached always works.
 LAUNCHERS = ("orca", "herdr", "tmux", "detached")
 SKILLS = {"design": "braid-design", "orchestrate": "braid-orchestrate", "review": "braid-review", "audit": "braid-audit"}
-TEAM = f"schema = {SCHEMA}\nsource = files\nkeep_slices = no\nreview = required\naudit = required\n"
+TEAM = f"schema = {SCHEMA}\nsource = files\nkeep_slices = no\nreview = required\naudit = required\n\n[source]\nfolder = docs/specs\n"
 IGNORED = ("local.ini", "run/")
 
 
@@ -36,7 +36,7 @@ def run(args: list[str]) -> int:
     if not home.exists():
         writes[home] = _machine()
     if not (braid / "config.ini").exists():
-        writes[braid / "config.ini"] = (TEAM, "the team's: files as the source, review and audit required")
+        writes[braid / "config.ini"] = (TEAM, "the team's: slices as files in docs/specs/, review and audit required")
     ignore = braid / ".gitignore"
     kept = ignore.read_text(encoding="utf-8") if ignore.is_file() else ""
     kept += "\n" if kept and not kept.endswith("\n") else ""

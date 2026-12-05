@@ -32,7 +32,7 @@ team's and the person's at once. Move it by hand, then delete it.
 
 | braid 0.x | schema 1 |
 |---|---|
-| `BRAID_SLICE_SOURCE` | `source` in `.braid/config.ini`; the `files` source reads `roadmap/<feature>/` |
+| `BRAID_SLICE_SOURCE` | `source` in `.braid/config.ini`; the `files` source reads `<folder>/<feature>/`, the folder named under `[source]` |
 | `BRAID_AGENTS` | gone: the person chooses `agent`, and a team offers its way of working as a profile in `.braid/profiles/` |
 | `BRAID_AGENT`, `BRAID_AGENT_DESIGN`, `BRAID_AGENT_ORCHESTRATE`, `BRAID_AGENT_WORK` | `agent`, and `agent` under `[design]`, `[orchestrate]`, `[work]` in the person's file |
 | `BRAID_MODEL_*`, `BRAID_EFFORT_*` | `model` and `effort` under the seat's section — `[design]`, `[orchestrate]` — or the complexity's — `[low]`, `[standard]`, `[high]` |

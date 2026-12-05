@@ -18,7 +18,7 @@ class Wave(Repository):
     def setUp(self) -> None:
         super().setUp()
         for slice_id, blockers in (("02-session", ""), ("03-logout", ""), ("04-e2e", "01-login")):
-            self.write(f"roadmap/auth/{slice_id}.md", BLOCKED.format(id=slice_id, blockers=blockers))
+            self.write(f"docs/specs/auth/{slice_id}.md", BLOCKED.format(id=slice_id, blockers=blockers))
         git("add", "-A", cwd=self.repo)
         git("commit", "-q", "-m", "slices", cwd=self.repo)
 
@@ -131,7 +131,7 @@ class Wave(Repository):
 
     def test_status_starts_at_most_two_processes_a_worker(self) -> None:
         for n in range(5, 10):
-            self.write(f"roadmap/auth/0{n}-more.md", BLOCKED.format(id=f"0{n}-more", blockers=""))
+            self.write(f"docs/specs/auth/0{n}-more.md", BLOCKED.format(id=f"0{n}-more", blockers=""))
         git("add", "-A", cwd=self.repo)
         git("commit", "-q", "-m", "more", cwd=self.repo)
         ids = ["01-login", "02-session", "03-logout", *(f"0{n}-more" for n in range(5, 10))]

@@ -43,7 +43,7 @@ braid init                # this machine's configuration and the repository's .b
 braid learn               # an agent writes the repository's hooks: setup, gate, teardown
 braid doctor              # everything a wave needs, checked
 
-braid design auth         # a session that leaves the feature's slices in roadmap/auth/
+braid design auth         # a session that leaves the feature's slices in docs/specs/auth/
 braid plan auth           # the waves, derived from what each slice is blocked by
 braid orchestrate auth    # a fresh session that runs the waves and lands the work
 ```

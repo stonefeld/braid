@@ -228,7 +228,7 @@ class Land(Landing):
         self.assertTrue((self.repo / "login.txt").is_file())
 
     def test_a_required_review_must_say_land(self) -> None:
-        self.write(".braid/config.ini", "schema = 1\nsource = files\nreview = required\naudit = none\n")
+        self.write(".braid/config.ini", "schema = 1\nsource = files\nreview = required\naudit = none\n[source]\nfolder = docs/specs\n")
         worktree = self.work("01-login", "login.txt", "login\n")
         done = self.braid("land", "01-login")
         self.assertEqual(done.returncode, 1)
@@ -379,14 +379,16 @@ class Feature(Landing):
     def setUp(self) -> None:
         super().setUp()
         for slice_id in ("03-audit", "05-bad", "06-leaky", "07-greedy", "09-fresh"):
-            git("rm", "-q", f"roadmap/auth/{slice_id}.md", cwd=self.repo)
+            git("rm", "-q", f"docs/specs/auth/{slice_id}.md", cwd=self.repo)
         self.team("no", "none")
         self.write(".braid/hooks/teardown-feature", '#!/bin/sh\necho "$BRAID_FEATURE $(git branch --show-current)" > "$HOME/torn"\n').chmod(0o755)
         git("add", "-A", cwd=self.repo)
         git("commit", "-q", "-m", "chore: two slices, and a feature teardown", cwd=self.repo)
 
     def team(self, keep_slices: str, audit: str) -> None:
-        self.write(".braid/config.ini", f"schema = 1\nsource = files\nkeep_slices = {keep_slices}\nreview = none\naudit = {audit}\n")
+        self.write(
+            ".braid/config.ini", (f"schema = 1\nsource = files\nkeep_slices = {keep_slices}\nreview = none\naudit = {audit}\n[source]\nfolder = docs/specs\n")
+        )
 
     def built(self) -> None:
         for slice_id, file in (("01-login", "login.txt"), ("02-session", "session.txt")):
@@ -415,9 +417,9 @@ class Feature(Landing):
         self.assertEqual(done.returncode, 0, done.stderr)
         self.assertEqual((self.home / "torn").read_text(), "auth feat/auth\n")
         self.assertEqual(git("for-each-ref", "refs/braid/", cwd=self.repo), "")
-        self.assertFalse((self.repo / "roadmap/auth").exists())
+        self.assertFalse((self.repo / "docs/specs/auth").exists())
         self.assertEqual(git("show", "--name-status", "--format=%s", "HEAD", cwd=self.repo).split("\n")[0], "chore(auth): remove its slices")
-        self.assertEqual(git("show", "HEAD~1:roadmap/auth/01-login.md", cwd=self.repo), (git("show", "main:roadmap/auth/01-login.md", cwd=self.repo)))
+        self.assertEqual(git("show", "HEAD~1:docs/specs/auth/01-login.md", cwd=self.repo), (git("show", "main:docs/specs/auth/01-login.md", cwd=self.repo)))
         self.assertEqual(self.head("main"), main)
         self.assertEqual(git("status", "--porcelain", cwd=self.repo), "")
 
@@ -443,12 +445,12 @@ class Feature(Landing):
         self.assertEqual(done.returncode, 1)
         self.assertIn("verdict: fix", done.stderr)
         self.assertFalse((self.home / "torn").exists())
-        self.assertTrue((self.repo / "roadmap/auth").is_dir())
+        self.assertTrue((self.repo / "docs/specs/auth").is_dir())
 
         self.write(".braid/run/audit.md", "verdict: land\n")
         done = self.braid("reap", "--feature", "auth")
         self.assertEqual(done.returncode, 0, done.stderr)
-        self.assertFalse((self.repo / "roadmap/auth").exists())
+        self.assertFalse((self.repo / "docs/specs/auth").exists())
 
     def test_keep_slices_keeps_them(self) -> None:
         self.team("yes", "none")
@@ -458,7 +460,7 @@ class Feature(Landing):
         done = self.braid("reap", "--feature", "auth")
         self.assertEqual(done.returncode, 0, done.stderr)
         self.assertEqual(self.head(), before)
-        self.assertTrue((self.repo / "roadmap/auth/01-login.md").is_file())
+        self.assertTrue((self.repo / "docs/specs/auth/01-login.md").is_file())
         self.assertFalse(self.landed("01-login"))
 
     # e2e.sh: "a feature that is finished" — a repository with nothing to tear down still finishes.
@@ -468,7 +470,7 @@ class Feature(Landing):
         self.built()
         done = self.braid("reap", "--feature", "auth")
         self.assertEqual(done.returncode, 0, done.stderr)
-        self.assertFalse((self.repo / "roadmap/auth").exists())
+        self.assertFalse((self.repo / "docs/specs/auth").exists())
         self.assertEqual(git("for-each-ref", "refs/braid/", cwd=self.repo), "")
 
     def test_a_feature_is_not_finished_on_main(self) -> None:

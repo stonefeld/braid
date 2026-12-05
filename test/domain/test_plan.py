@@ -110,8 +110,8 @@ class Command(unittest.TestCase):
         self.repo = self.tmp / "repo"
         self.repo.mkdir()
         self.git("init", "-q")
-        self.source("files")
-        self.feature = self.repo / "roadmap" / "auth"
+        self.source("files", "[source]", "folder = docs/specs")
+        self.feature = self.repo / "docs" / "specs" / "auth"
         self.feature.mkdir(parents=True)
         self.gh_state = self.tmp / "gh"
         self.gh_state.mkdir()
@@ -176,8 +176,18 @@ class Command(unittest.TestCase):
         self.assertIn("'99-missing', which is not a slice", self.failed("auth", "--check"))
 
     def test_a_feature_that_is_not_a_folder_or_is_empty(self) -> None:
-        self.assertIn(str(self.repo / "roadmap" / "nope"), self.failed("nope"))
+        self.assertIn(str(self.repo / "docs" / "specs" / "nope"), self.failed("nope"))
         self.assertIn("no slices", self.failed("auth"))
+
+    # ADR 0005: the folder is the team's to name, and braid assumes none.
+    def test_the_files_source_reads_the_folder_the_team_names(self) -> None:
+        self.source("files", "[source]", "folder = specs")
+        (self.repo / "specs" / "auth").mkdir(parents=True)
+        (self.repo / "specs" / "auth" / "01-login.md").write_text(slice_text("01-login"))
+        self.assertEqual(self.ok("auth", "--check"), "wave 1: 01-login\n")
+
+        self.source("files")
+        self.assertIn("source.folder is not set — the team sets it in", self.failed("auth"))
 
     def test_arguments(self) -> None:
         self.assertIn("usage: braid plan <feature> [--check]", self.failed())
@@ -199,7 +209,7 @@ class Command(unittest.TestCase):
         self.assertIn("```braid\nwave 1: 101\nwave 2: 102\n```", body)
         self.assertIn("written by a person", body)
         self.assertIn("## Contracts", body)
-        self.assertFalse((self.repo / "roadmap" / "100").exists())
+        self.assertFalse((self.repo / "docs" / "specs" / "100").exists())
 
         # Edited in GitHub's web UI, which saves CRLF.
         self.issue(100, "Payments", body.replace("<Only what spans", "The token shape is shared. <").replace("\n", "\r\n"), (101, 102))

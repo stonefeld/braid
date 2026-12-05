@@ -6,7 +6,7 @@ from braid.cli import COMMANDS
 from braid.domain.config import KEYS
 
 ROOT = Path(__file__).resolve().parents[1]
-# The ADRs record what was rejected and the roadmap what was planned; every other document says what braid is.
+# The ADRs record what was rejected and docs/specs/ what was planned; every other document says what braid is.
 DOCUMENTS = ("README.md", "CONTRIBUTING.md", "AGENTS.md", "GLOSSARY.md", "docs/*.md", "skills/*/SKILL.md")
 # Upgrading from the shell engine names what it had, so it is the one document exempt from the next three.
 FROM_SHELL = "docs/upgrading.md"
@@ -27,6 +27,7 @@ GONE = (
     "`generic`",
     "--merged",
     "--agents",
+    "roadmap/",
 )
 INLINE = re.compile(r"`braid ([a-z][a-z-]*)")
 IN_BLOCK = re.compile(r"^braid ([a-z][a-z-]*)", re.MULTILINE)

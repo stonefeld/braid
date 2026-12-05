@@ -16,6 +16,9 @@ NAME = r"[A-Za-z0-9][A-Za-z0-9._-]*"
 NAME_EXPECTED = "a name: letters, digits, '.', '_' or '-'"
 LINE = r".+"
 LINE_EXPECTED = "a value on one line"
+# Each step starts with a letter or digit, so it never climbs out of the repository with "..".
+FOLDER = rf"{NAME}(/{NAME})*"
+FOLDER_EXPECTED = "a folder inside the repository, such as docs/specs"
 
 
 class Key(NamedTuple):
@@ -34,6 +37,7 @@ SEAT_KEYS = {
 KEYS: dict[str, Key] = {
     "schema": Key("team", SCHEMA, f"{SCHEMA}, braid's schema"),
     "source": Key("team", NAME, NAME_EXPECTED),
+    "source.folder": Key("team", FOLDER, FOLDER_EXPECTED),
     "source.launchable_label": Key("team", LINE, LINE_EXPECTED),
     "keep_slices": Key("team", "yes|no", "yes or no"),
     "review": Key("team", "required|none", "required or none"),
