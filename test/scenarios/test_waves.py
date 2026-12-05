@@ -7,7 +7,7 @@ from pathlib import Path
 from unittest import mock
 
 from braid.commands import status
-from test.scenarios.repository import Repository, git
+from test.scenarios.fixture import Repository, git
 
 BLOCKED = "# {id}\n\n```braid\ncomplexity: low\nsetup: no\nblocked-by: {blockers}\n```\n\nDo it.\n"
 

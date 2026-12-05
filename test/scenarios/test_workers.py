@@ -9,7 +9,7 @@ from typing import Optional
 from braid.domain import hooks, worker
 from braid.errors import BraidError
 from braid.plugins.base import Agent, Turn
-from test.scenarios.repository import Repository, git
+from test.scenarios.fixture import Repository, git
 
 HOOK_ENVIRONMENT = ("BRAID_WORKTREE", "BRAID_FEATURE", "BRAID_SLICE", "BRAID_BASE", "BRAID_BASE_SHA", "BRAID_WORKER_KEY", "BRAID_NEEDS_SETUP")
 SETUP = "#!/bin/sh\nenv | grep '^BRAID_' > \"$BRAID_WORKTREE/.braid/run/setup-env\"\necho provisioned\n"

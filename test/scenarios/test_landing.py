@@ -8,7 +8,7 @@ from pathlib import Path
 from braid.domain import worker
 from braid.plugins.base import Source, supports
 from braid.plugins.loader import plugin
-from test.scenarios.repository import STUB, Repository, git
+from test.scenarios.fixture import STUB, Repository, git
 
 GATE = "#!/bin/sh\n! grep -q BROKEN app.txt\n"
 # The stub agent of test_workers, which also says which sessions it was asked to archive.
