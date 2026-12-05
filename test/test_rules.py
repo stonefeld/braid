@@ -110,6 +110,7 @@ class Rules(unittest.TestCase):
 
     def test_ci_runs_every_check_on_macos_and_linux_with_3_9(self) -> None:
         workflows = "\n".join(p.read_text() for p in (ROOT / ".github" / "workflows").glob("*.y*ml"))
-        self.assertRegex(workflows, r"run: \./check\.sh\n")
+        for target in ("format", "lint", "types", "shellcheck", "test"):
+            self.assertRegex(workflows, rf"run: make {target}\n")
         self.assertRegex(workflows, r"python-version:\s*[\"']?3\.9[\"']?\s")
         self.assertRegex(workflows, r"os: \[.*ubuntu-.*macos-.*\]|os: \[.*macos-.*ubuntu-.*\]")

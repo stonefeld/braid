@@ -7,9 +7,8 @@
 
 braid_provision() { :; }
 
-# test.sh gives the suites a temporary HOME of their own.
 braid_verify() {
-    (cd "$1" && ./check.sh)
+    make -C "$1" check
 }
 
 braid_teardown() { :; }
