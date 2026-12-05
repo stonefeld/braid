@@ -24,10 +24,10 @@ class Stub(Agent):
     def available(self) -> bool:
         return True
 
-    def command(self, worktree: Path, prompt: str, model: Optional[str], effort: Optional[str]) -> list[str]:
+    def command(self, worktree: Optional[Path], prompt: str, model: Optional[str], effort: Optional[str]) -> list[str]:
         return [sys.executable, "-c", SCRIPT, prompt, str(model), str(effort), "interactive"]
 
-    def headless_command(self, worktree: Path, prompt: str, model: Optional[str], effort: Optional[str]) -> list[str]:
+    def headless_command(self, worktree: Optional[Path], prompt: str, model: Optional[str], effort: Optional[str]) -> list[str]:
         return [sys.executable, "-c", SCRIPT, prompt, str(model), str(effort), "headless"]
 
     def efforts(self) -> list[str]:

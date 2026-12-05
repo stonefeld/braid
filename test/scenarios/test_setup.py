@@ -31,7 +31,7 @@ class Stub(Agent):
     def available(self) -> bool:
         return True
 
-    def command(self, worktree: Path, prompt: str, model: Optional[str], effort: Optional[str]) -> list[str]:
+    def command(self, worktree: Optional[Path], prompt: str, model: Optional[str], effort: Optional[str]) -> list[str]:
         return [sys.executable, "-c", "import sys; open('.braid/run/seen', 'w').write(sys.argv[1])", prompt]
 """
 # Codex's cache of its catalog: one model listed, and a hidden one being retired in its favour.

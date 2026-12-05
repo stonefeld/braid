@@ -27,13 +27,15 @@ class Codex(Agent):
     def available(self) -> bool:
         return shutil.which("codex") is not None
 
-    def command(self, worktree: Path, prompt: str, model: Optional[str], effort: Optional[str]) -> list[str]:
+    def command(self, worktree: Optional[Path], prompt: str, model: Optional[str], effort: Optional[str]) -> list[str]:
         # The TUI, which can ask a question; told never to stop for an approval nobody is there to give.
         return ["codex", *ACCESS, "--ask-for-approval", "never", *_chosen(model, effort), prompt]
 
-    def headless_command(self, worktree: Path, prompt: str, model: Optional[str], effort: Optional[str]) -> list[str]:
+    def headless_command(self, worktree: Optional[Path], prompt: str, model: Optional[str], effort: Optional[str]) -> list[str]:
         # exec has nobody to ask, and rejects --ask-for-approval outright.
-        return ["codex", "exec", *ACCESS, *_chosen(model, effort), prompt]
+        # A seat's session in the worker's worktree would read as the worker's turn.
+        unrecorded = ["--ephemeral"] if worktree is None else []
+        return ["codex", "exec", *unrecorded, *ACCESS, *_chosen(model, effort), prompt]
 
     def models(self) -> Optional[list[Model]]:
         entries = _catalog()

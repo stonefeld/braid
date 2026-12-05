@@ -27,10 +27,10 @@ class Claude(Agent):
     def available(self) -> bool:
         return shutil.which("claude") is not None
 
-    def command(self, worktree: Path, prompt: str, model: Optional[str], effort: Optional[str]) -> list[str]:
+    def command(self, worktree: Optional[Path], prompt: str, model: Optional[str], effort: Optional[str]) -> list[str]:
         return ["claude", *_options(worktree, model, effort), prompt]
 
-    def headless_command(self, worktree: Path, prompt: str, model: Optional[str], effort: Optional[str]) -> list[str]:
+    def headless_command(self, worktree: Optional[Path], prompt: str, model: Optional[str], effort: Optional[str]) -> list[str]:
         return ["claude", "-p", *_options(worktree, model, effort), prompt]
 
     def version(self) -> str:
@@ -56,13 +56,13 @@ class Claude(Agent):
         _settings(worktree).write_text(json.dumps({"hooks": hooks}, indent=2) + "\n", encoding="utf-8")
 
 
-def _options(worktree: Path, model: Optional[str], effort: Optional[str]) -> list[str]:
+def _options(worktree: Optional[Path], model: Optional[str], effort: Optional[str]) -> list[str]:
     options = list(UNATTENDED)
     if model:
         options += ["--model", model]
     if effort:
         options += ["--effort", effort]
-    if _settings(worktree).is_file():
+    if worktree and _settings(worktree).is_file():
         options += ["--settings", str(_settings(worktree))]
     return options
 

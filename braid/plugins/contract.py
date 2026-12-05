@@ -7,7 +7,7 @@ from braid.plugins.base import KINDS, Agent, Launcher, Model, supports
 
 PROMPT = "Build it — naïve 'quotes', \"$HOME\", `ticks`;\nand a second line"
 MODEL = "model-under-test"
-Build = Callable[[Path, str, Optional[str], Optional[str]], object]
+Build = Callable[[Optional[Path], str, Optional[str], Optional[str]], object]
 
 
 def check(kind: str, cls: type[ABC]) -> list[str]:
@@ -68,6 +68,10 @@ def _command(member: str, build: Build, efforts: list[str]) -> list[str]:
             return [f"{member} does not return a non-empty list of strings"]
 
         problems: list[str] = []
+        try:
+            build(None, PROMPT, None, None)
+        except Exception as e:
+            problems.append(f"{member} fails for a seat that is not a worker: {type(e).__name__}")
         if not any(PROMPT in arg for arg in plain):
             problems.append(f"{member} drops or changes the prompt")
 

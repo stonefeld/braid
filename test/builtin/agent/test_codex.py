@@ -84,6 +84,10 @@ class Command(Codex):
         self.assertIn("danger-full-access", headless)
         self.assertNotIn("--ask-for-approval", headless)
 
+    def test_a_headless_seat_that_is_not_the_worker_leaves_no_session_to_take_for_it(self) -> None:
+        self.assertIn("--ephemeral", self.agent.headless_command(None, "p", None, None))
+        self.assertNotIn("--ephemeral", self.agent.headless_command(self.worktree, "p", None, None))
+
     def test_a_configured_model_and_effort_reach_both_halves(self) -> None:
         for build in (self.agent.command, self.agent.headless_command):
             line = build(self.worktree, "p", "gpt-6.2-sol", "high")

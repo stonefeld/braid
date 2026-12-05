@@ -303,7 +303,7 @@ class Turns(Agent):
     def available(self) -> bool:
         return True
 
-    def command(self, worktree: Path, prompt: str, model: Optional[str], effort: Optional[str]) -> list[str]:
+    def command(self, worktree: Optional[Path], prompt: str, model: Optional[str], effort: Optional[str]) -> list[str]:
         return []
 
     def turn(self, worktree: Path, since: float) -> Optional[Turn]:

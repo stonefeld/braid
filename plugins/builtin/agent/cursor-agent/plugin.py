@@ -17,8 +17,8 @@ class Plugin(Agent):
     def available(self) -> bool:
         return shutil.which(BINARY) is not None
 
-    def command(self, worktree: Path, prompt: str, model: Optional[str], effort: Optional[str]) -> list[str]:
+    def command(self, worktree: Optional[Path], prompt: str, model: Optional[str], effort: Optional[str]) -> list[str]:
         return [BINARY, *INTERACTIVE, *(["--model", model] if model else []), prompt]
 
-    def headless_command(self, worktree: Path, prompt: str, model: Optional[str], effort: Optional[str]) -> list[str]:
+    def headless_command(self, worktree: Optional[Path], prompt: str, model: Optional[str], effort: Optional[str]) -> list[str]:
         return [BINARY, *HEADLESS, *(["--model", model] if model else []), prompt]

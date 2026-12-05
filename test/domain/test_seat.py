@@ -37,11 +37,11 @@ class Stub(Agent):
     def available(self) -> bool:
         return True
 
-    def command(self, worktree: Path, prompt: str, model: Optional[str], effort: Optional[str]) -> list[str]:
+    def command(self, worktree: Optional[Path], prompt: str, model: Optional[str], effort: Optional[str]) -> list[str]:
         return [sys.executable, "-c", SCRIPT, prompt, str(model), str(effort), "interactive"]
 
-    def headless_command(self, worktree: Path, prompt: str, model: Optional[str], effort: Optional[str]) -> list[str]:
-        return [sys.executable, "-c", SCRIPT, prompt, str(model), str(effort), "headless"]
+    def headless_command(self, worktree: Optional[Path], prompt: str, model: Optional[str], effort: Optional[str]) -> list[str]:
+        return [sys.executable, "-c", SCRIPT, prompt, str(model), str(effort), str(worktree), "headless"]
 
     def models(self) -> Optional[list[Model]]:
         return [Model("zebra"), Model("yak")]
@@ -63,7 +63,7 @@ class Fake(Agent):
     def available(self) -> bool:
         return True
 
-    def command(self, worktree: Path, prompt: str, model: Optional[str], effort: Optional[str]) -> list[str]:
+    def command(self, worktree: Optional[Path], prompt: str, model: Optional[str], effort: Optional[str]) -> list[str]:
         return []
 
     def models(self) -> Optional[list[Model]]:
@@ -219,7 +219,8 @@ class Commands(Repository):
         git("worktree", "add", "-q", "-b", "agent/01", str(worktree), cwd=self.repo)
         done = self.braid("review", str(worktree))
         self.assertEqual(done.returncode, 0, done.stderr)
-        self.assertEqual(self.seen(worktree)[-1], "headless")
+        # In the worker's worktree, but not the worker: none of its hooks or sessions are the reviewer's.
+        self.assertEqual(self.seen(worktree)[-2:], ["None", "headless"])
         self.assertIn("verdict: land", done.stdout)
         status = subprocess.run(["git", "status", "--porcelain"], cwd=worktree, capture_output=True, text=True)
         self.assertEqual(status.stdout, "")

@@ -13,5 +13,5 @@ class Plugin(Agent):
     def available(self) -> bool:
         return shutil.which(NAME) is not None
 
-    def command(self, worktree: Path, prompt: str, model: Optional[str], effort: Optional[str]) -> list[str]:
+    def command(self, worktree: Optional[Path], prompt: str, model: Optional[str], effort: Optional[str]) -> list[str]:
         return [NAME, *(["--model", model] if model else []), prompt]

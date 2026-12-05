@@ -43,13 +43,14 @@ class Agent(ABC):
         """Whether this machine can run the CLI: a probe, never a version check."""
 
     @abstractmethod
-    def command(self, worktree: Path, prompt: str, model: Optional[str], effort: Optional[str]) -> list[str]:
+    def command(self, worktree: Optional[Path], prompt: str, model: Optional[str], effort: Optional[str]) -> list[str]:
         """The arguments that start the CLI interactively in `worktree` on `prompt`, which must reach it unchanged.
 
         `model` and `effort` are None unless a person configured them, and then they are passed on as given: the plugin chooses neither.
+        `worktree` is None for a seat that is not a worker, such as review: it runs in the worker's worktree but must not be taken for the worker.
         """
 
-    def headless_command(self, worktree: Path, prompt: str, model: Optional[str], effort: Optional[str]) -> list[str]:
+    def headless_command(self, worktree: Optional[Path], prompt: str, model: Optional[str], effort: Optional[str]) -> list[str]:
         """As `command`, for a launcher with no terminal. Not supported: `command` is used, which must then not need one."""
         raise NotImplementedError
 

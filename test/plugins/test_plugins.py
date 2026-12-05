@@ -28,7 +28,7 @@ class Plugin(Agent):
     def available(self) -> bool:
         return True
 
-    def command(self, worktree: Path, prompt: str, model: Optional[str], effort: Optional[str]) -> list[str]:
+    def command(self, worktree: Optional[Path], prompt: str, model: Optional[str], effort: Optional[str]) -> list[str]:
         return ["stub", *([model] if model else []), prompt]
 """
 
@@ -207,19 +207,30 @@ class Contract(unittest.TestCase):
             def available(self) -> bool:
                 return True
 
-            def command(self, worktree: Path, prompt: str, model: Optional[str], effort: Optional[str]) -> list[str]:
+            def command(self, worktree: Optional[Path], prompt: str, model: Optional[str], effort: Optional[str]) -> list[str]:
                 return ["deaf"]
 
         problems = check("agent", Deaf)
         self.assertTrue(any("prompt" in p for p in problems), problems)
         self.assertTrue(any("model" in p for p in problems), problems)
 
+    def test_an_agent_must_start_a_seat_that_is_not_a_worker(self) -> None:
+        class WorkerOnly(Agent):
+            def available(self) -> bool:
+                return True
+
+            def command(self, worktree: Optional[Path], prompt: str, model: Optional[str], effort: Optional[str]) -> list[str]:
+                assert worktree is not None
+                return ["w", *([model] if model else []), str(worktree / "x"), prompt]
+
+        self.assertEqual(check("agent", WorkerOnly), ["command fails for a seat that is not a worker: AssertionError"])
+
     def test_an_agent_that_takes_efforts_must_pass_one_on(self) -> None:
         class Effortless(Agent):
             def available(self) -> bool:
                 return True
 
-            def command(self, worktree: Path, prompt: str, model: Optional[str], effort: Optional[str]) -> list[str]:
+            def command(self, worktree: Optional[Path], prompt: str, model: Optional[str], effort: Optional[str]) -> list[str]:
                 return ["e", *([model] if model else []), prompt]
 
             def efforts(self) -> list[str]:

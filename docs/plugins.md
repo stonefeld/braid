@@ -47,7 +47,9 @@ A coding agent CLI. Required:
 - `available()` — whether this machine can run it: a probe, never a version check.
 - `command(worktree, prompt, model, effort)` — the arguments that start it interactively
   in `worktree` on `prompt`, which must reach it unchanged. `model` and `effort` are
-  `None` unless the person configured them, and are passed on as given.
+  `None` unless the person configured them, and are passed on as given. `worktree` is
+  `None` for a seat that is not a worker, such as review, which runs in the worker's
+  worktree but must not be taken for it: no worker hooks, no session read as its turn.
 
 Optional:
 

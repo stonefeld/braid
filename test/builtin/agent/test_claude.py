@@ -98,6 +98,10 @@ class Hooks(unittest.TestCase):
         self.assertEqual(sorted(hooks), ["PreToolUse", "SessionStart", "Stop"])
         self.assertEqual(hooks["PreToolUse"][0]["matcher"], "Bash")
 
+    def test_a_seat_that_is_not_the_worker_gets_none_of_its_hooks(self) -> None:
+        for build in (claude().command, claude().headless_command):
+            self.assertNotIn("--settings", build(None, "p", None, None))
+
     def test_the_contract_and_the_slice_reach_a_worker_on_any_branch(self) -> None:
         context = self.context()
         self.assertIn("never touch the remote", context)

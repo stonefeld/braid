@@ -70,11 +70,11 @@ def prompt(seat: Seat, subject: str) -> str:
 
 def launch(seat: Seat, checkout: Path, subject: str, headless: bool = False) -> int:
     run_folder(checkout)
-    started = command(seat, checkout, prompt(seat, subject), headless)
+    started = command(seat, None, prompt(seat, subject), headless)
     return attached(started[0], *started[1:], cwd=checkout)
 
 
-def command(seat: Seat, worktree: Path, text: str, headless: bool) -> list[str]:
+def command(seat: Seat, worktree: Optional[Path], text: str, headless: bool) -> list[str]:
     if headless and supports(seat.agent, "headless_command"):
         return seat.agent.headless_command(worktree, text, seat.model, seat.effort)
     return seat.agent.command(worktree, text, seat.model, seat.effort)
