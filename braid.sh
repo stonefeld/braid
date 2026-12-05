@@ -7,9 +7,9 @@
 
 braid_provision() { :; }
 
-# A temporary HOME, so no suite can touch the real one's skills.
+# test.sh gives the suites a temporary HOME of their own.
 braid_verify() {
-    (cd "$1" && HOME="$(mktemp -d)" ./test.sh)
+    (cd "$1" && ./check.sh)
 }
 
 braid_teardown() { :; }

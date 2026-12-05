@@ -14,7 +14,7 @@ Builds on #01-skeleton-and-test-harness and #03-plugin-system.
 - `braid upgrade`: replaces braid's own files only — never `~/.config/braid/` or a repository's `.braid/` — then migrates configuration schemas (#14-init-learn-doctor) and runs `braid plugin test` on every fork and own plugin, listing the ones that broke.
 - `braid version`.
 
-Ports `test/e2e.sh`: "install". Also the installer cases of `test/compat.sh` (exit status, manifest, bootstrapper flags), against a temporary `HOME`.
+Ports `test/e2e.sh`: "install", and what the old CI `install` job checked (install from a checkout, run through the symlink, an unknown command exits non-zero, a second install changes nothing) as tests in the suite. Also the installer cases of `test/compat.sh` (exit status, manifest, bootstrapper flags), against a temporary `HOME`.
 
 ## Done when
 

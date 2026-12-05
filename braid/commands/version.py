@@ -5,7 +5,7 @@ from braid import BraidError, ui
 summary = "print the engine version"
 
 
-def run(args):
+def run(args: list[str]) -> None:
     if args:
         raise BraidError("braid version takes no arguments")
     path = Path(__file__).resolve().parents[2] / "VERSION"

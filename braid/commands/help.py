@@ -3,7 +3,7 @@ from braid import BraidError, commands, ui
 summary = "print this"
 
 
-def run(args):
+def run(args: list[str]) -> None:
     if args:
         raise BraidError("braid help takes no arguments")
     ui.result("braid — run coding agents in parallel, then weave their work into one branch")

@@ -1,0 +1,28 @@
+# Configuration for the linters only: braid has no dependencies to declare (ADR 0001).
+[tool.ruff]
+line-length = 160
+target-version = "py39"
+extend-exclude = ["lib", "test/ask.py", "test/codex_session.py", "test/multibyte.py"]
+
+[tool.ruff.lint]
+select = ["E", "F", "I", "B", "UP", "A", "TID", "FA", "T20", "RUF100"]
+
+[tool.ruff.lint.flake8-tidy-imports.banned-api]
+"subprocess".msg = "every process goes through braid/run.py"
+"os.system".msg = "every process goes through braid/run.py"
+"os.popen".msg = "every process goes through braid/run.py"
+"sys.stdout".msg = "every line braid prints goes through braid/ui.py"
+"sys.stderr".msg = "every line braid prints goes through braid/ui.py"
+"pwd".msg = "read os.environ['HOME'], so tests can point it elsewhere"
+"os.path.expanduser".msg = "read os.environ['HOME'], so tests can point it elsewhere"
+"pathlib.Path.home".msg = "read os.environ['HOME'], so tests can point it elsewhere"
+
+[tool.ruff.lint.per-file-ignores]
+"braid/run.py" = ["TID251"]
+"braid/ui.py" = ["TID251", "T20"]
+"test/**" = ["TID251", "T20"]
+
+[tool.basedpyright]
+pythonVersion = "3.9"
+typeCheckingMode = "strict"
+exclude = ["**/__pycache__", "**/.*", "lib", "test/ask.py", "test/codex_session.py", "test/multibyte.py"]

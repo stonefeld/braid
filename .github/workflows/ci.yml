@@ -9,7 +9,7 @@ permissions:
   contents: read
 
 jobs:
-  test:
+  check:
     strategy:
       fail-fast: false
       matrix:
@@ -20,48 +20,5 @@ jobs:
       - uses: actions/setup-python@v5
         with:
           python-version: "3.9"
-      - run: ./test.sh
-
-  shellcheck:
-    runs-on: ubuntu-latest
-    env:
-      SHELLCHECK_VERSION: "0.11.0"
-    steps:
-      - uses: actions/checkout@v4
-      # Pinned, not apt's. Different versions flag different things, so an unpinned
-      # linter makes "clean on my machine" and "clean in CI" two different claims — and
-      # the difference only ever shows up as a red build on a commit that passed locally.
-      - name: install shellcheck ${{ env.SHELLCHECK_VERSION }}
-        run: |
-          curl -fsSL "https://github.com/koalaman/shellcheck/releases/download/v${SHELLCHECK_VERSION}/shellcheck-v${SHELLCHECK_VERSION}.linux.x86_64.tar.xz" \
-            | tar -xJf - --strip-components=1 -C /usr/local/bin "shellcheck-v${SHELLCHECK_VERSION}/shellcheck"
-          shellcheck --version
-      - name: engine
-        run: shellcheck --shell=bash lib/*.sh lib/agents/*.sh lib/launchers/*.sh lib/templates/*.sh test/*.sh test.sh
-      - name: installer
-        # Separately, and as sh: the files that must not be bash.
-        run: shellcheck --shell=sh install.sh bin/braid
-
-  install:
-    # The claim the installer makes is "this works on a machine that has nothing set up
-    # yet". The only way to keep that true is to run it on one.
-    strategy:
-      fail-fast: false
-      matrix:
-        os: [ubuntu-latest, macos-latest]
-    runs-on: ${{ matrix.os }}
-    steps:
-      - uses: actions/checkout@v4
-      - name: install from the checkout
-        run: sh ./install.sh --prefix "$HOME/.local/bin"
-      - name: the dispatcher resolves its engine through the symlink
-        run: |
-          export PATH="$HOME/.local/bin:$PATH"
-          braid version
-          braid help
-      - name: an unknown command exits non-zero
-        run: |
-          export PATH="$HOME/.local/bin:$PATH"
-          if braid nonsense >/dev/null 2>&1; then exit 1; fi
-      - name: re-installing is idempotent
-        run: sh ./install.sh --prefix "$HOME/.local/bin"
+      - uses: astral-sh/setup-uv@v6
+      - run: ./check.sh

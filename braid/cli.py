@@ -1,9 +1,11 @@
+from __future__ import annotations
+
 import difflib
 
 from braid import BraidError, commands, ui
 
 
-def main(argv):
+def main(argv: list[str]) -> int:
     name = argv[0] if argv else "help"
     name = "help" if name in ("-h", "--help") else name
     try:
