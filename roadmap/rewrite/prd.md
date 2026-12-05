@@ -34,7 +34,7 @@ In a repository that uses braid:
 
 ## Commands
 
-`init`, `learn [--machine]`, `doctor [--fix]`, `config` (read-only), `status`, `design`, `plan [--check]`, `orchestrate`, `wave`, `spawn`, `wait`, `gate`, `land`, `reap`, `plugin list|new|fork|diff|drop|test`, `upgrade`, `version`, `help`.
+`init`, `learn [--machine]`, `doctor [--fix]`, `config` (read-only), `status`, `design`, `plan [--check]`, `orchestrate`, `wave`, `spawn`, `wait`, `gate`, `review`, `audit`, `land`, `reap`, `plugin list|new|fork|diff|drop|test`, `upgrade`, `version`, `help`.
 
 ## Rules for every slice
 

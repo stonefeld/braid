@@ -56,7 +56,9 @@ class Plugin(Launcher):
             pass
 
     def send(self, worktree: Path, text: str) -> None:
-        cli = _cli() or "orca"
+        cli = _cli()
+        if cli is None:
+            raise BraidError("cannot find the orca CLI — set ORCA_CLI_COMMAND to it")
         listed = run(cli, "terminal", "list", "--worktree", f"path:{worktree}", "--json")
         try:
             handle = str(json.loads(listed)["result"]["terminals"][0]["handle"])
