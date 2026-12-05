@@ -61,12 +61,12 @@ def _gh(doing: str, *args: str) -> str:
         raise BraidError(f"could not {doing}: the gh CLI is not installed, and source = github needs it")
     try:
         return run("gh", *args)
-    except BraidError:
-        pass
+    except BraidError as e:
+        failure = e
 
     # Asked only after a failure: "could not read" alone is the same sentence for four remedies.
     try:
         run("gh", "auth", "status")
     except BraidError:
-        raise BraidError(f"could not {doing}: {UNREACHABLE}") from None
-    raise BraidError(f"could not {doing}: {THE_ISSUE}")
+        raise BraidError(f"could not {doing}: {UNREACHABLE}", failure.stderr) from None
+    raise BraidError(f"could not {doing}: {THE_ISSUE}", failure.stderr)

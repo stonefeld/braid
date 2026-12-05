@@ -3,9 +3,9 @@ import re
 from typing import NamedTuple
 
 from braid import BraidError
+from braid.domain.config import COMPLEXITIES
 
 KEYS = ("complexity", "setup", "blocked-by")
-COMPLEXITIES = ("low", "standard", "high")
 OPENS = re.compile(r"[ \t]*```[ \t]*braid[ \t]*")
 CLOSES = re.compile(r"[ \t]*```.*")
 ID = re.compile(r"[0-9A-Za-z][0-9A-Za-z._-]*")
