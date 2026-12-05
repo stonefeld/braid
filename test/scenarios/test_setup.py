@@ -88,7 +88,9 @@ class Machine(unittest.TestCase):
         found: dict[str, str] = {}
         for root in (self.home, self.repo):
             for path in sorted(root.rglob("*")):
-                if ".git" not in path.relative_to(root).parts:
+                # macOS's own Python caches its bytecode under the HOME it is given.
+                parts = path.relative_to(root).parts
+                if ".git" not in parts and parts[:2] != ("Library", "Caches"):
                     found[str(path)] = path.read_text() if path.is_file() else "dir"
         return found
 

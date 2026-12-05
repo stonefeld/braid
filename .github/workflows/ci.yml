@@ -32,5 +32,7 @@ jobs:
         with:
           python-version: "3.9"
           activate-environment: true
+          # The tests install nothing, and an empty cache fails the job when it is saved.
+          enable-cache: false
       - run: python3 -c 'import sys; assert sys.version_info[:2] == (3, 9), sys.version'
       - run: make test
