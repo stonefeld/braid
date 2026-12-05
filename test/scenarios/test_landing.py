@@ -297,6 +297,9 @@ class Reap(Landing):
         self.assertEqual((self.repo / ".braid/run/reports/auth/01-login.md").read_text(), "Did 01-login.\n")
         self.assertEqual((self.home / "archived").read_text(), f"{worktree} True\n")
         self.assertNotIn(str(worktree), git("worktree", "list", cwd=self.repo))
+        # The last worker of the repository takes its emptied folders along.
+        self.assertFalse(worktree.parent.parent.exists())
+        self.assertTrue(worktree.parent.parent.parent.is_dir())
 
     def test_work_not_landed_is_kept_unless_forced(self) -> None:
         self.work("05-bad", "bad.txt", "bad\n")

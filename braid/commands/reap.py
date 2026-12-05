@@ -62,6 +62,11 @@ def run(args: list[str]) -> None:
     if w.worktree.exists():
         git("worktree", "remove", "--force", str(w.worktree), cwd=checkout)
     git("worktree", "prune", cwd=checkout)
+    for emptied in (w.worktree.parent, w.worktree.parent.parent):
+        try:
+            emptied.rmdir()
+        except OSError:
+            break
     git("branch", "-D", w.branch, cwd=checkout)
     ui.result(f"reaped {w.slice}")
 
