@@ -1,14 +1,12 @@
-from __future__ import annotations
-
 import importlib
 import pkgutil
-from typing import Protocol, cast
+from typing import Optional, Protocol, cast
 
 
 class Command(Protocol):
     summary: str
 
-    def run(self, args: list[str]) -> int | None: ...
+    def run(self, args: list[str]) -> Optional[int]: ...
 
 
 def registry() -> dict[str, Command]:

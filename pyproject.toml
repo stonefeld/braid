@@ -5,7 +5,7 @@ target-version = "py39"
 extend-exclude = ["lib", "test/ask.py", "test/codex_session.py", "test/multibyte.py"]
 
 [tool.ruff.lint]
-select = ["E", "F", "I", "B", "UP", "A", "TID", "FA", "T20", "RUF100"]
+select = ["E", "F", "I", "B", "UP", "A", "TID", "T20", "RUF100"]
 
 [tool.ruff.lint.flake8-tidy-imports.banned-api]
 "subprocess".msg = "every process goes through braid/run.py"

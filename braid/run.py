@@ -1,12 +1,11 @@
-from __future__ import annotations
-
 import subprocess
 from pathlib import Path
+from typing import Optional, Union
 
 from braid import BraidError
 
 
-def run(program: str, *args: str, cwd: str | Path | None = None) -> str:
+def run(program: str, *args: str, cwd: Optional[Union[str, Path]] = None) -> str:
     try:
         done = subprocess.run([program, *args], cwd=cwd, capture_output=True, text=True, encoding="utf-8", errors="replace")
     except OSError as e:
@@ -17,5 +16,5 @@ def run(program: str, *args: str, cwd: str | Path | None = None) -> str:
     return done.stdout.strip()
 
 
-def git(*args: str, cwd: str | Path | None = None) -> str:
+def git(*args: str, cwd: Optional[Union[str, Path]] = None) -> str:
     return run("git", *args, cwd=cwd)
