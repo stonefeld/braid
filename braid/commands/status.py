@@ -37,6 +37,12 @@ def table(states: list[tuple[worker.Worker, str]]) -> None:
     for w, state in states:
         ui.result(f"  {state:<15} {w.branch:<40} {w.worktree}")
 
+    shared = worker.overlap([w for w, _ in states])
+    if shared:
+        ui.result("\noverlap — these workers changed the same file; land them in one order and expect the second to conflict:")
+    for path, slices in shared.items():
+        ui.result(f"  {path:<40} {', '.join(slices)}")
+
 
 def _next(here: Path, checkout: Path, feature: str, states: list[tuple[worker.Worker, str]]) -> None:
     """What the old `braid next` said, derived each time from the slices, the workers and git (ADR 0006)."""

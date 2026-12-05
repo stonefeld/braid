@@ -143,6 +143,25 @@ def landed_slices(here: Path, feature: str, workers: list[Worker]) -> set[str]:
     return {*marked, *(slice_id for slice_id, sha in pairs if slice_id in cut and cut[slice_id] != sha)}
 
 
+def overlap(workers: list[Worker]) -> dict[str, list[str]]:
+    """Files that two workers cut from the same branch have both changed: where landing the second will conflict."""
+    shared: dict[str, list[str]] = {}
+    for base in sorted({w.base for w in workers}):
+        slices = {w.branch: w.slice for w in workers if w.base == base}
+        # One process for every worker on this base; ^base leaves out what has already landed on it.
+        log = git("log", "--source", "--name-only", "--format=>%S", f"^{base}", *slices, cwd=workers[0].worktree)
+
+        touched: dict[str, list[str]] = {}
+        current = ""
+        for line in log.splitlines():
+            if line.startswith(">"):
+                current = slices.get(line[1:].removeprefix("refs/heads/"), "")
+            elif line and current and current not in touched.setdefault(line, []):
+                touched[line].append(current)
+        shared.update({path: sorted(names) for path, names in touched.items() if len(names) > 1})
+    return dict(sorted(shared.items()))
+
+
 def settled(worktree: Path) -> str:
     """What a stopped worker is, asked of git now. Uncommitted work outranks a report, which a rebase would make a lie."""
     if git("status", "--porcelain", cwd=worktree):

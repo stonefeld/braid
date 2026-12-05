@@ -50,6 +50,8 @@ In a repository that uses braid:
 
 The conversation between agents beyond the `asking` state, `ask.md`, the launcher's `send` and the agent's `resume`; the terminal UI polish; native Windows; codex's orchestration habits; any `lander` other than rebase and fast-forward.
 
+Dropped from the old engine on purpose: house rules appended to the worker contract (agents read `AGENTS.md` or `CLAUDE.md` themselves); `reap --merged`; `--` ending the flags; `wave` taking a slice number; readable branch names (a worker's branch is `worker/<feature>/<id>`); a remembered PRD pointer (the feature is an argument); a blocker outside the feature (an error); doctor asking the slice source whether it answers (`braid plan --check` does, ADR 0006); a check that cursor-agent's flags still exist. `braid spawn` by hand ignores `max_workers`: only `wave` enforces it, and a person spawning one more means it.
+
 ## Done
 
 Every slice landed, every section of `test/e2e.sh` covered by a test of the new engine, `lib/` and the shell tests deleted, the README rewritten, released as 1.0.0.

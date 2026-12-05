@@ -117,6 +117,18 @@ class Wave(Repository):
         self.assertIn("run braid wait again", done.stderr)
 
     # The old status forked about ninety processes for eight workers.
+    def test_status_and_wait_name_a_file_two_workers_both_changed(self) -> None:
+        for slice_id, name in (("01-login", "auth.py"), ("02-session", "auth.py"), ("03-logout", "logout.py")):
+            worktree = self.spawn(slice_id)
+            self.stopped(worktree)
+            self.write(name, f"# {slice_id}\n", where=worktree)
+            git("add", "-A", cwd=worktree)
+            git("commit", "-q", "-m", slice_id, cwd=worktree)
+
+        for out in (self.braid("status", "auth").stdout, self.braid("wait", "auth", "--timeout", "60").stdout):
+            self.assertRegex(out, r"auth\.py\s+01-login, 02-session")
+            self.assertNotIn("logout.py", out)
+
     def test_status_starts_at_most_two_processes_a_worker(self) -> None:
         for n in range(5, 10):
             self.write(f"roadmap/auth/0{n}-more.md", BLOCKED.format(id=f"0{n}-more", blockers=""))
@@ -143,7 +155,8 @@ class Wave(Repository):
         finally:
             os.chdir(here)
         self.assertEqual(out.getvalue().count("done-no-report"), 8, out.getvalue())
-        self.assertLessEqual(len(calls), 2 * len(ids), "\n".join(" ".join(call) for call in calls))
+        # Two a worker, and one for the overlap of every worker cut from the same branch.
+        self.assertLessEqual(len(calls), 2 * len(ids) + 1, "\n".join(" ".join(call) for call in calls))
 
 
 if __name__ == "__main__":

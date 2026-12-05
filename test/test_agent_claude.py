@@ -108,18 +108,6 @@ class Hooks(unittest.TestCase):
         (self.run_dir / "slice.md").unlink()
         self.assertIn("No assigned slice", self.context())
 
-    def test_house_rules_arrive_with_the_contract(self) -> None:
-        (self.run_dir / "contract.md").write_text(CONTRACT + "\n## House rules\n\nNever migrate the shared schema.\n")
-        self.assertIn("Never migrate the shared schema.", self.context())
-
-    def test_long_house_rules_are_pointed_at_so_the_context_stays_inline(self) -> None:
-        (self.run_dir / "contract.md").write_text(CONTRACT + "\n## House rules\n\n" + "Every rule here matters, and this one is long. " * 200)
-        context = self.context()
-        self.assertLessEqual(len(context), 9000)
-        self.assertIn("never touch the remote", context)
-        self.assertIn("read them now, in .braid/run/contract.md", context)
-        self.assertIn("It is in .braid/run/slice.md", context)
-
     def test_a_contract_too_long_for_anything_is_pointed_at_whole(self) -> None:
         (self.run_dir / "contract.md").write_text(CONTRACT + "Long. " * 2000)
         context = self.context()

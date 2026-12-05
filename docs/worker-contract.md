@@ -7,8 +7,8 @@ your work.
 This contract came with your slice — injected at session start, or at the top of the
 prompt that started you, and on disk at `.braid/run/contract.md`. It is not advice.
 
-If it ends in a **`## House rules`** section, that is this project's own addition to it
-and carries exactly the same weight as everything above.
+The project's own rules are in its `AGENTS.md` or `CLAUDE.md`, which your agent reads
+too; they carry the same weight as this contract.
 
 ## You never touch the remote
 
