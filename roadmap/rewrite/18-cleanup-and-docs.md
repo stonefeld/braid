@@ -16,6 +16,7 @@ Builds on #16-skills and #17-parity-with-the-old-engine.
 - `docs/plugins.md` (each kind, from the base classes), `docs/worker-contract.md` updated to `.braid/run/`, `docs/hooks.md` (the environment a hook receives), `docs/upgrading.md` (one section per schema).
 - `CONTRIBUTING.md`: pull requests into main with CI required, conventional commits, releases by release-please; its configuration and workflow.
 - `VERSION` 1.0.0.
+- No command imports another: what `wave` takes from `spawn`, `wait` from `status`, and `land` and `reap` from `gate` moves into `braid/domain/`, and a test in `test_rules.py` keeps it so.
 
 ## Done when
 
