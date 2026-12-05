@@ -78,7 +78,7 @@ class Repository(unittest.TestCase):
         self.repo.mkdir()
         git("init", "-q", "-b", "feat/auth", cwd=self.repo)
         git("commit", "-q", "--allow-empty", "-m", "initial", cwd=self.repo)
-        self.write("plugins/agent/stub/__init__.py", STUB)
+        self.write("plugins/agent/stub/plugin.py", STUB)
         self.write(".braid/config.ini", "schema = 1\nreview = required\naudit = none\n")
         self.write("home", "agent = stub\n" + "".join(f"[{s}]\nmodel = zebra\neffort = high\nskill = braid-{s}\n" for s in config.SEATS))
         patch = mock.patch.dict(os.environ, {"HOME": str(self.home)})
@@ -226,7 +226,7 @@ class Commands(Repository):
 
     def test_a_seat_that_leaves_no_verdict_fails(self) -> None:
         self.write(".braid/local.ini", "[audit]\nskill = x\n")
-        stub = self.home / ".config/braid/plugins/agent/stub/__init__.py"
+        stub = self.home / ".config/braid/plugins/agent/stub/plugin.py"
         stub.write_text(stub.read_text().replace("Path(asked[0]).write_text", "0 and Path(asked[0]).write_text"))
         done = self.braid("audit", "auth")
         self.assertEqual(done.returncode, 1)

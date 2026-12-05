@@ -51,7 +51,7 @@ class Landing(Repository):
             self.slice(slice_id)
         git("add", "-A", cwd=self.repo)
         git("commit", "-q", "-m", "chore: a gate, and the slices", cwd=self.repo)
-        self.write(".config/braid/plugins/agent/stub/__init__.py", ARCHIVING, self.home)
+        self.write(".config/braid/plugins/agent/stub/plugin.py", ARCHIVING, self.home)
 
     def ready(self, slice_id: str) -> Path:
         worktree = self.spawn(slice_id)
@@ -360,7 +360,7 @@ class Reap(Landing):
 
     # e2e.sh: "a launcher that owns the worktree".
     def test_a_launcher_that_removes_the_worktree_is_forgotten_first(self) -> None:
-        self.write(".config/braid/plugins/launcher/greedy/__init__.py", GREEDY, self.home)
+        self.write(".config/braid/plugins/launcher/greedy/plugin.py", GREEDY, self.home)
         config = self.home / ".config/braid/config.ini"
         config.write_text(config.read_text().replace("launcher = detached", "launcher = greedy"))
         worktree = self.work("07-greedy", "greedy.txt", "greedy\n")

@@ -43,7 +43,7 @@ class Plugins(unittest.TestCase):
         shutil.copy(ROOT / "VERSION", self.install / "VERSION")
         self.repo = self.tmp / "repo"
         self.git("init", "-q", str(self.repo), cwd=self.tmp)
-        self.builtin = self.install / "plugins"
+        self.builtin = self.install / "plugins" / "builtin"
         self.machine = self.home / ".config" / "braid" / "plugins"
         self.repository = self.repo / ".braid" / "plugins"
 
@@ -57,7 +57,7 @@ class Plugins(unittest.TestCase):
     def plugin(self, where: Path, kind: str = "agent", name: str = "stub", body: str = AGENT) -> Path:
         folder = where / kind / name
         folder.mkdir(parents=True)
-        (folder / "__init__.py").write_text(body)
+        (folder / "plugin.py").write_text(body)
         return folder
 
     def listed(self, cwd: Optional[Path] = None) -> list[str]:
@@ -102,14 +102,14 @@ class Plugins(unittest.TestCase):
         (folder / "helper.py").write_text("NAME = 'stub'\n")
         done = self.braid("test", "agent", "stub")
         self.assertEqual((done.returncode, done.stderr), (0, ""))
-        self.assertEqual(sorted(p.name for p in folder.iterdir()), ["__init__.py", "helper.py"])
+        self.assertEqual(sorted(p.name for p in folder.iterdir()), ["helper.py", "plugin.py"])
 
     def test_new_writes_a_skeleton_that_passes_its_contract_tests_outside_braid(self) -> None:
         for kind in ("agent", "launcher", "source"):
             with self.subTest(kind):
                 done = self.braid("new", kind, "mine")
                 self.assertEqual((done.returncode, done.stderr), (0, ""))
-                self.assertTrue((self.machine / kind / "mine" / "__init__.py").is_file())
+                self.assertTrue((self.machine / kind / "mine" / "plugin.py").is_file())
                 done = self.braid("test", kind, "mine")
                 self.assertEqual((done.returncode, done.stderr), (0, ""), done.stdout)
         self.assertFalse(self.builtin.exists())
@@ -128,7 +128,7 @@ class Plugins(unittest.TestCase):
         self.assertEqual((fork / "forked-from").read_text(), (ROOT / "VERSION").read_text())
         self.assertEqual(self.listed(), ["agent stub machine shadows braid"])
         self.assertNotIn("+", self.braid("diff", "agent", "stub").stdout)
-        (builtin / "__init__.py").write_text(AGENT + "# changed upstream\n")
+        (builtin / "plugin.py").write_text(AGENT + "# changed upstream\n")
         done = self.braid("diff", "agent", "stub")
         self.assertEqual((done.returncode, done.stderr), (0, ""))
         self.assertIn("\n+# changed upstream\n", done.stdout)
@@ -163,7 +163,7 @@ class Plugins(unittest.TestCase):
     def test_loading_leaves_no_bytecode_in_the_repository(self) -> None:
         folder = self.plugin(self.repository)
         self.assertEqual(self.braid("test", "agent", "stub").returncode, 0)
-        self.assertEqual([p.name for p in folder.iterdir()], ["__init__.py"])
+        self.assertEqual([p.name for p in folder.iterdir()], ["plugin.py"])
 
 
 class Load(unittest.TestCase):
@@ -171,9 +171,9 @@ class Load(unittest.TestCase):
         home = Path(tempfile.mkdtemp()).resolve()
         folder = home / ".config" / "braid" / "plugins" / "agent"
         (folder / "whole").mkdir(parents=True)
-        (folder / "whole" / "__init__.py").write_text(AGENT)
+        (folder / "whole" / "plugin.py").write_text(AGENT)
         (folder / "half").mkdir()
-        (folder / "half" / "__init__.py").write_text(AGENT.split("    def command")[0])
+        (folder / "half" / "plugin.py").write_text(AGENT.split("    def command")[0])
         cwd = os.getcwd()
         os.chdir(home)
         try:

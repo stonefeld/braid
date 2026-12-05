@@ -65,7 +65,7 @@ class Repository(unittest.TestCase):
         git("commit", "-q", "-m", "initial", cwd=self.repo)
         git("checkout", "-q", "-b", "feat/auth", cwd=self.repo)
 
-        stub = self.home / ".config/braid/plugins/agent/stub/__init__.py"
+        stub = self.home / ".config/braid/plugins/agent/stub/plugin.py"
         stub.parent.mkdir(parents=True)
         stub.write_text(STUB)
         config = "agent = stub\nlauncher = detached\nmax_workers = 4\n[work]\nmodel = zebra\neffort = high\nskill = tdd\n[high]\nmodel = yak\n"

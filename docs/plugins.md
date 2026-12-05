@@ -1,9 +1,11 @@
 # Plugins
 
-An agent, a launcher and a source of slices are each a plugin: a folder holding an
-`__init__.py` that defines one subclass of the kind's base class. braid's own are in
-[`plugins/`](../plugins); the base classes, with every member documented, are in
-[`braid/plugins/__init__.py`](../braid/plugins/__init__.py), and that file is the contract.
+An agent, a launcher and a source of slices are each a plugin: a folder holding a
+`plugin.py` that defines one subclass of the kind's base class, with any private files
+beside it. braid's own are in [`plugins/builtin/`](../plugins/builtin); the base classes,
+with every member documented, are in [`braid/plugins/base.py`](../braid/plugins/base.py),
+and that file is the contract. `braid plugin new` starts one from the templates in
+[`braid/plugins/templates/`](../braid/plugins/templates).
 
 ## Where braid looks
 
@@ -23,7 +25,7 @@ another.
 
 ```
 braid plugin list                       every plugin, where it comes from, what it shadows
-braid plugin new agent mine             a skeleton in ~/.config/braid/plugins/agent/mine/
+braid plugin new agent mine             a template in ~/.config/braid/plugins/agent/mine/plugin.py
 braid plugin fork launcher tmux         a copy of the built-in to change, that braid upgrade leaves alone
 braid plugin diff launcher tmux         the fork against the built-in it came from
 braid plugin drop launcher tmux         the machine's plugin removed, the built-in back

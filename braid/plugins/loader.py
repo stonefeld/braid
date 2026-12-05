@@ -15,7 +15,9 @@ from braid.errors import BraidError
 from braid.plugins.base import KINDS
 
 API = 1
-BUILTIN = Path(__file__).resolve().parents[2] / "plugins"
+BUILTIN = Path(__file__).resolve().parents[2] / "plugins" / "builtin"
+# A plugin is a folder holding this file, with any private files beside it.
+FILE = "plugin.py"
 T = TypeVar("T", bound=ABC)
 NAME = re.compile(r"[A-Za-z0-9][A-Za-z0-9_-]*")
 
@@ -50,8 +52,8 @@ def everything() -> list[Found]:
     found: list[Found] = []
     for origin, root in roots():
         for kind in KINDS:
-            for init in sorted((root / kind).glob("*/__init__.py")):
-                found.append(Found(kind, init.parent.name, origin, init.parent))
+            for path in sorted((root / kind).glob(f"*/{FILE}")):
+                found.append(Found(kind, path.parent.name, origin, path.parent))
     return found
 
 
@@ -74,7 +76,7 @@ def find(kind: str, name: str) -> list[Found]:
 
 def load(found: Found) -> type[ABC]:
     module_name = f"braid-plugin:{found.origin}:{found.kind}:{found.name}"
-    loader = importlib.machinery.SourceFileLoader(module_name, str(found.path / "__init__.py"))
+    loader = importlib.machinery.SourceFileLoader(module_name, str(found.path / FILE))
     spec = importlib.util.spec_from_file_location(module_name, loader.path, loader=loader, submodule_search_locations=[str(found.path)])
     assert spec
     module = importlib.util.module_from_spec(spec)

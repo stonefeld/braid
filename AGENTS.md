@@ -4,7 +4,7 @@ What is decided is in `docs/adr/`, the words in `GLOSSARY.md`. `make check` runs
 
 - Run `make check` before you commit; `make fix` formats and applies ruff's fixes.
 - Unions are `Optional[X]` and `Union[X, Y]`.
-- Layout: `braid/commands/` one thin module per command; `braid/domain/` what braid knows — configuration, the repository, slices, workers; `braid/plugins/` the base classes and the loader; `plugins/` the built-ins.
+- Layout: `braid/commands/` one thin module per command; `braid/domain/` what braid knows — configuration, the repository, slices, workers; `braid/plugins/` the base classes, the loader and the templates; `plugins/builtin/` the plugins braid ships, each a folder with its `plugin.py`; `braid/cli.py` the command table. `__init__.py` files stay empty.
 - A module reads top-down: constants and types, then what it exports, then its private helpers (`_name`). No module-level state beyond constants.
 - The obvious form over the clever one: a regex or an `if` over `frozenset(...).__contains__`, a loop over a comprehension that does not fit one line.
 - A blank line between the steps of a function longer than a few lines.

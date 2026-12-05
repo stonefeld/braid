@@ -215,7 +215,7 @@ class Profiles(Machine):
 class Learn(Machine):
     def setUp(self) -> None:
         super().setUp()
-        self.write(self.home / ".config/braid/plugins/agent/stub/__init__.py", STUB)
+        self.write(self.home / ".config/braid/plugins/agent/stub/plugin.py", STUB)
         self.write(self.home_config(), "agent = stub\n[design]\nmodel = default\neffort = default\nskill = braid-design\n")
 
     def test_opens_braid_learn_in_the_design_seat(self) -> None:

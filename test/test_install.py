@@ -186,7 +186,7 @@ class Upgrade(Machine):
         subprocess.run(["git", "init", "-q", str(repo)], check=True)
         own = repo / ".braid" / "plugins" / "agent" / "mine"
         own.mkdir(parents=True)
-        (own / "__init__.py").write_text("api = 0\n")
+        (own / "plugin.py").write_text("api = 0\n")
         kept = tree(repo / ".braid")
 
         done = self.braid("upgrade", "--from", str(release("2.0.0")), cwd=repo)
@@ -197,13 +197,13 @@ class Upgrade(Machine):
         self.assertEqual(tree(repo / ".braid"), kept)
 
     def test_an_edit_in_place_is_saved_before_it_is_replaced(self) -> None:
-        edited = self.data / "plugins" / "agent" / "codex" / "__init__.py"
+        edited = self.data / "plugins" / "builtin" / "agent" / "codex" / "plugin.py"
         edited.write_text(edited.read_text() + "# mine\n")
 
         done = self.braid("upgrade", "--from", str(release("2.0.0")))
 
         self.assertEqual(done.returncode, 0, done.stderr)
-        saved = list((self.home / ".local" / "state" / "braid" / "replaced").glob("*/plugins/agent/codex/__init__.py"))
+        saved = list((self.home / ".local" / "state" / "braid" / "replaced").glob("*/plugins/builtin/agent/codex/plugin.py"))
         self.assertEqual(len(saved), 1)
         self.assertTrue(saved[0].read_text().endswith("# mine\n"))
         self.assertNotIn("# mine", edited.read_text())

@@ -9,7 +9,7 @@ from pathlib import Path
 from typing import Optional
 
 ROOT = Path(__file__).resolve().parents[1]
-HOOK = ROOT / "plugins" / "agent" / "claude" / "hooks" / "guard_remote.py"
+HOOK = ROOT / "plugins" / "builtin" / "agent" / "claude" / "hooks" / "guard_remote.py"
 
 # Assembled at runtime so this file's own text cannot trip a guard reading it.
 GH = "g" + "h"

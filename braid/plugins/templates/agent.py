@@ -8,7 +8,7 @@ api = 1
 NAME = Path(__file__).parent.name
 
 
-# Every member, required and optional, is documented in braid/plugins/__init__.py.
+# Every member, required and optional, is documented in braid/plugins/base.py.
 class Plugin(Agent):
     def available(self) -> bool:
         return shutil.which(NAME) is not None

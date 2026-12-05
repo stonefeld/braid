@@ -6,12 +6,12 @@ from braid import ui
 from braid.errors import BraidError
 from braid.plugins.base import KINDS
 from braid.plugins.contract import check
-from braid.plugins.loader import BUILTIN, checked, everything, find, load, machine
+from braid.plugins.loader import BUILTIN, FILE, checked, everything, find, load, machine
 from braid.version import version
 
 summary = "list, write, fork, diff, drop and test plugins"
 USAGE = "braid plugin list | new|fork|diff|drop|test <kind> <name>"
-SKELETONS = Path(__file__).resolve().parents[1] / "plugins" / "skeletons"
+TEMPLATES = Path(__file__).resolve().parents[1] / "plugins" / "templates"
 FORKED = "forked-from"
 
 
@@ -40,13 +40,13 @@ def listing() -> None:
 def new(kind: str, name: str) -> None:
     folder = vacant(kind, name)
     folder.mkdir(parents=True)
-    shutil.copy(SKELETONS / f"{kind}.py", folder / "__init__.py")
-    ui.result(f"wrote {folder / '__init__.py'} — braid plugin test {kind} {name}")
+    shutil.copy(TEMPLATES / f"{kind}.py", folder / FILE)
+    ui.result(f"wrote {folder / FILE} — braid plugin test {kind} {name}")
 
 
 def fork(kind: str, name: str) -> None:
     builtin = BUILTIN / kind / name
-    if not (builtin / "__init__.py").is_file():
+    if not (builtin / FILE).is_file():
         raise BraidError(f"no built-in {kind} '{name}' in {BUILTIN / kind}")
     folder = vacant(kind, name)
     shutil.copytree(builtin, folder, ignore=shutil.ignore_patterns("__pycache__"))
@@ -67,7 +67,7 @@ def diff(kind: str, name: str) -> None:
 
 def drop(kind: str, name: str) -> None:
     folder = machine() / kind / name
-    if not (folder / "__init__.py").is_file():
+    if not (folder / FILE).is_file():
         raise BraidError(f"no {kind} '{name}' in {machine() / kind}")
     shutil.rmtree(folder)
     ui.result(f"dropped {folder}")

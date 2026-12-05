@@ -31,7 +31,7 @@ for key, (code, out) in replies.items():
 
 
 def launcher(name: str) -> type[Launcher]:
-    cls = load(Found("launcher", name, "braid", ROOT / "plugins" / "launcher" / name))
+    cls = load(Found("launcher", name, "braid", ROOT / "plugins" / "builtin" / "launcher" / name))
     assert issubclass(cls, Launcher)
     return cls
 

@@ -11,7 +11,7 @@ PROMPT = "do the thing"
 
 
 def cursor() -> type:
-    folder = ROOT / "plugins" / "agent" / "cursor-agent"
+    folder = ROOT / "plugins" / "builtin" / "agent" / "cursor-agent"
     return load(Found("agent", "cursor-agent", "braid", folder))
 
 

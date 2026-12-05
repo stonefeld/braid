@@ -326,7 +326,7 @@ done
 # made in `braid init`; what happens to be on this PATH is not it.
 # From the agent plugins just installed, never a list typed here.
 found=""
-for plugin in "$DATA"/plugins/agent/*/; do
+for plugin in "$DATA"/plugins/builtin/agent/*/; do
     [ -d "$plugin" ] || continue
     agent=$(basename "$plugin")
     command -v "$agent" >/dev/null 2>&1 && found="$found $agent"
