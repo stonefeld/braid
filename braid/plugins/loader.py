@@ -55,6 +55,15 @@ def everything() -> list[Found]:
     return found
 
 
+def names(kind: str) -> list[str]:
+    """Each name of a kind once, in the order a lookup finds them."""
+    found: list[str] = []
+    for f in everything():
+        if f.kind == kind and f.name not in found:
+            found.append(f.name)
+    return found
+
+
 def find(kind: str, name: str) -> list[Found]:
     checked(kind, name)
     found = [f for f in everything() if (f.kind, f.name) == (kind, name)]

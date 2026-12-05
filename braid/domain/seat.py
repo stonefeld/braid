@@ -17,6 +17,8 @@ ARTIFACTS = {
     "orchestrate": "Land the feature {subject} on its branch through braid's commands — `braid land`, never by hand; `braid help` lists them.",
     "review": f"Write your verdict to .braid/run/review.md: {VERDICT}.",
     "audit": f"Write your verdict on the feature {{subject}} to .braid/run/audit.md: {VERDICT}.",
+    "learn": "Leave the repository's hooks as executables in .braid/hooks/ or, with --machine, the person's seats in ~/.config/braid/config.ini;"
+    " `braid doctor` must pass after.",
 }
 
 

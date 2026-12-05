@@ -144,7 +144,8 @@ def _check(line: Line, kind: str, where: str) -> None:
         close = difflib.get_close_matches(line.label, KEYS, n=1)
         raise BraidError(f"{where}: unknown key '{line.label}'" + (f" — did you mean '{close[0]}'?" if close else ""))
 
-    if spec.owner == "team" and kind != "team":
+    # Both files carry a schema, so a migration knows what it reads; the team's is the one in effect.
+    if spec.owner == "team" and kind != "team" and not (line.label == "schema" and kind == "home"):
         raise BraidError(f"{where}: {line.label} is the team's — set it in .braid/config.ini")
     if spec.owner == "person" and kind == "team":
         raise BraidError(f"{where}: {line.label} is the person's — set it in .braid/local.ini or ~/.config/braid/config.ini")

@@ -13,3 +13,10 @@ def progress(text: str) -> None:
 
 def error(text: str) -> None:
     print("error: " + " ".join(line.strip() for line in text.splitlines() if line.strip()), file=sys.stderr)
+
+
+def ask(question: str) -> str:
+    try:
+        return input(question).strip()
+    except EOFError:
+        return ""

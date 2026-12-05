@@ -6,17 +6,22 @@ import time
 from pathlib import Path
 
 from braid import BraidError, ui, version
+from braid.domain import schema
+from braid.domain.config import SCHEMA, shown
+from braid.domain.repo import primary_checkout
 from braid.plugins.loader import everything
 from braid.run import git
 from braid.run import run as run_process
 
-summary = "replace braid's own files with another version, then test your plugins on it"
-USAGE = "braid upgrade [--ref REF | --from DIR]"
+summary = "replace braid's own files with another version, migrate your configuration, then test your plugins on it"
+USAGE = "braid upgrade [--ref REF | --from DIR | --migrate]"
 REPO = "https://github.com/stonefeld/braid"
 ROOT = Path(__file__).resolve().parents[2]
 
 
 def run(args: list[str]) -> None:
+    if args == ["--migrate"]:
+        return migrate()
     if not (args == [] or (len(args) == 2 and args[0] in ("--ref", "--from"))):
         raise BraidError(f"usage: {USAGE}")
     if not (ROOT / "manifest").is_file():
@@ -37,6 +42,8 @@ def run(args: list[str]) -> None:
         env = [f"XDG_DATA_HOME={ROOT.parent}", *([f"BRAID_INSTALL_REF={ref}"] if ref else [])]
         run_process("env", *env, "sh", str(source / "install.sh"), "--no-symlink")
     ui.result(f"braid {before} → {version()}")
+    # By the braid just installed, which alone knows its own schema.
+    ui.result(run_process(str(ROOT / "bin" / "braid"), "upgrade", "--migrate"))
 
     broke: list[str] = []
     for kind, name in own:
@@ -47,6 +54,14 @@ def run(args: list[str]) -> None:
             broke.append(f"{kind} {name}")
     if broke:
         raise BraidError(f"braid {version()} is installed, and these plugins of yours broke: {', '.join(broke)} — braid plugin test <kind> <name>")
+
+
+def migrate() -> None:
+    checkout = primary_checkout(Path.cwd())
+    paths = [Path(os.environ["HOME"]) / ".config" / "braid" / "config.ini", *([checkout / ".braid" / "config.ini"] if checkout else [])]
+    diff = [line for path in paths for line in schema.migrate(path)]
+    for line in diff or [f"nothing to migrate: {' and '.join(shown(path) for path in paths)} at schema {SCHEMA}"]:
+        ui.result(line)
 
 
 def latest() -> str:
