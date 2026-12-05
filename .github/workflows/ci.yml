@@ -9,10 +9,7 @@ permissions:
   contents: read
 
 jobs:
-  compat:
-    # Both, because the invariants differ by platform: macOS is where bash 3.2 is real,
-    # and Linux is where /bin/sh is dash rather than bash in POSIX mode. A check that
-    # only ran on one would pass while the other was already broken.
+  test:
     strategy:
       fail-fast: false
       matrix:
@@ -20,28 +17,11 @@ jobs:
     runs-on: ${{ matrix.os }}
     steps:
       - uses: actions/checkout@v4
-      - name: versions
-        run: |
-          bash --version | head -1
-          /bin/bash --version | head -1
-          python3 --version
-          git --version
-      # One step per suite rather than ./test.sh, so a red build names which one on the
-      # summary page. ./test.sh is what you run locally, and compat checks it is the same
-      # set.
-      - name: invariants
-        run: bash test/compat.sh
-      - name: the slice parser
-        run: bash test/slice.sh
-      - name: the scheduler
-        run: bash test/schedule.sh
-      - name: the agent adapters
-        run: bash test/agents.sh
-      - name: a whole feature, end to end
-        run: bash test/e2e.sh
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.9"
+      - run: ./test.sh
 
-  # The shellcheck compat.sh finds is whatever the runner ships, which is not the pinned
-  # one, so it reports the mismatch and leaves the verdict to the job below.
   shellcheck:
     runs-on: ubuntu-latest
     env:
@@ -57,10 +37,10 @@ jobs:
             | tar -xJf - --strip-components=1 -C /usr/local/bin "shellcheck-v${SHELLCHECK_VERSION}/shellcheck"
           shellcheck --version
       - name: engine
-        run: shellcheck --shell=bash bin/braid lib/*.sh lib/agents/*.sh lib/launchers/*.sh lib/templates/*.sh test/*.sh test.sh
+        run: shellcheck --shell=bash lib/*.sh lib/agents/*.sh lib/launchers/*.sh lib/templates/*.sh test/*.sh test.sh
       - name: installer
-        # Separately, and as sh: it is the one file that must not be bash.
-        run: shellcheck --shell=sh install.sh
+        # Separately, and as sh: the files that must not be bash.
+        run: shellcheck --shell=sh install.sh bin/braid
 
   install:
     # The claim the installer makes is "this works on a machine that has nothing set up

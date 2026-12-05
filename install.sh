@@ -227,7 +227,7 @@ VERSION=$(cat "$SOURCE/VERSION" 2>/dev/null || echo "unknown")
 # nothing in this directory worth preserving across an install.
 rm -rf "$DATA"
 mkdir -p "$DATA"
-for part in bin lib docs VERSION; do
+for part in bin braid lib docs VERSION; do
     [ -e "$SOURCE/$part" ] && cp -R "$SOURCE/$part" "$DATA/"
 done
 chmod +x "$DATA/bin/braid" 2>/dev/null || true
