@@ -39,6 +39,7 @@ class Stub(Agent):
         return ["high"]
 """
 SLICE = "# {id}\n\n```braid\ncomplexity: {complexity}\nsetup: {setup}\nblocked-by:\n```\n\n## What to build\n\n{what}\n"
+HOOK_ENVIRONMENT = ("BRAID_WORKTREE", "BRAID_FEATURE", "BRAID_SLICE", "BRAID_BASE", "BRAID_BASE_SHA", "BRAID_WORKER_KEY", "BRAID_NEEDS_SETUP")
 # Writes the environment it was given where the test can read it, and says something for the log.
 SETUP = "#!/bin/sh\nenv | grep '^BRAID_' > \"$BRAID_WORKTREE/.braid/run/setup-env\"\necho provisioned\n"
 
@@ -139,6 +140,21 @@ class Spawn(Repository):
         self.assertIn("model=yak\n", recorded)
         self.assertIn("effort=high\n", recorded)
 
+    # e2e.sh: "the remote, for an agent that cannot be hooked" — git refuses it, whatever the agent.
+    def test_a_worker_cannot_push_and_the_checkout_keeps_its_own_hooks(self) -> None:
+        remote = self.repo.parent / "remote.git"
+        git("init", "-q", "--bare", str(remote), cwd=self.repo)
+        git("remote", "add", "origin", str(remote), cwd=self.repo)
+        worktree = self.spawn()
+
+        pushed = subprocess.run(["git", "push", "origin", "HEAD"], cwd=worktree, capture_output=True, text=True)
+        self.assertNotEqual(pushed.returncode, 0)
+        self.assertIn("Workers do not push", pushed.stderr)
+        self.assertEqual(git("ls-remote", str(remote), cwd=self.repo), "")
+        self.assertEqual(git("status", "--porcelain", cwd=worktree), "")
+        self.assertEqual(subprocess.run(["git", "config", "core.hooksPath"], cwd=self.repo, capture_output=True).returncode, 1)
+        self.assertEqual(subprocess.run(["git", "push", "-q", "origin", "feat/auth"], cwd=self.repo).returncode, 0)
+
     def test_the_same_slice_twice_is_refused(self) -> None:
         self.spawn()
         done = self.braid("spawn", "auth", "01-login")
@@ -181,6 +197,8 @@ class Hooks(Repository):
         self.hook("setup.sh")
         worktree = self.spawn()
         env = dict(line.split("=", 1) for line in (worktree / ".braid/run/setup-env").read_text().splitlines())
+        # compat.sh: "what crosses into another process", spelled out rather than derived.
+        self.assertEqual(set(env) - set(os.environ), set(HOOK_ENVIRONMENT))
         self.assertEqual(env["BRAID_WORKTREE"], str(worktree))
         self.assertEqual((env["BRAID_FEATURE"], env["BRAID_SLICE"], env["BRAID_BASE"]), ("auth", "01-login", "feat/auth"))
         self.assertEqual(env["BRAID_BASE_SHA"], git("rev-parse", "feat/auth", cwd=self.repo))

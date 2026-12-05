@@ -25,6 +25,15 @@ FINISH_CODE = (
     "from braid import ui; from braid.domain import worker; ui.result(worker.finish(Path(sys.argv[2])))"
 )
 
+# Refuses every push from the worker, whatever its agent; --no-verify gets past it, which is for a person who means it.
+PRE_PUSH = """#!/bin/sh
+cat >&2 <<'MSG'
+Workers do not push. Commit, write .braid/run/report.md and run .braid/run/finish:
+the orchestrator lands your branch, and everything remote is the human's call.
+MSG
+exit 1
+"""
+
 
 def run(args: list[str]) -> None:
     if len(args) != 2 or any(arg.startswith("-") for arg in args):
@@ -103,6 +112,7 @@ def _ready(hired: worker.Worker, here: Path, text: str, work: seat.Seat) -> None
         FINISH.format(python=shlex.quote(sys.executable), code=shlex.quote(FINISH_CODE), root=shlex.quote(str(ROOT)), worktree=shlex.quote(str(hired.worktree)))
     )
     finish.chmod(0o755)
+    _guard(hired.worktree)
     if supports(work.agent, "prepare"):
         work.agent.prepare(hired.worktree)
 
@@ -112,6 +122,16 @@ def _ready(hired: worker.Worker, here: Path, text: str, work: seat.Seat) -> None
         kept.parent.mkdir(exist_ok=True)
         shutil.copyfile(hired.worktree / hooks.LOGS / "setup.log", kept)
         raise BraidError(f"the setup hook exited {status}; its output is in {kept}. Nothing of the worker is left: run the same command once it is fixed")
+
+
+def _guard(worktree: Path) -> None:
+    hooks = worktree / worker.RUN / "githooks"
+    hooks.mkdir(exist_ok=True)
+    (hooks / "pre-push").write_text(PRE_PUSH)
+    (hooks / "pre-push").chmod(0o755)
+    # Per worktree, so the person's own checkout keeps whatever hooks it had.
+    git("config", "extensions.worktreeConfig", "true", cwd=worktree)
+    git("config", "--worktree", "core.hooksPath", str(hooks), cwd=worktree)
 
 
 def _command(hired: worker.Worker, work: seat.Seat, launcher: Launcher) -> list[str]:
