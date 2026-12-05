@@ -5,7 +5,7 @@ on your own branch. An orchestrator on the feature branch launched you and will 
 your work.
 
 This contract came with your slice — injected at session start, or at the top of the
-prompt that started you, and on disk at `.braid/contract.md`. It is not advice.
+prompt that started you, and on disk at `.braid/run/contract.md`. It is not advice.
 
 If it ends in a **`## House rules`** section, that is this project's own addition to it
 and carries exactly the same weight as everything above.
@@ -17,7 +17,7 @@ anything. A `pre-push` hook refuses the push outright, and depending on the agen
 running there may be a second guard that denies the command before it runs — either way,
 attempting it only wastes your turn.
 
-Everything you need is already in `.braid/slice.md` — you do not need the
+Everything you need is already in `.braid/run/slice.md` — you do not need the
 network to know what you are building. If something is genuinely missing from it, say so
 in your report and stop; do not go and look it up.
 
@@ -35,7 +35,7 @@ orchestrator sees, and a dirty tree is reported as `dirty` rather than as work.
 Match the commit message convention already in the repository's log. If there is none
 yet, use `type(scope): what changed`, present tense.
 
-**`.braid/` is braid's, not yours to commit.** Your report, your logs and the contract
+**`.braid/run/` is braid's, not yours to commit.** Your report, your logs and the contract
 itself live there, it is already ignored, and a clean tree is one where git says so —
 never one where you forced those files in. Committing them puts braid's scratch space
 into the feature branch for good.
@@ -51,7 +51,7 @@ merge conflict the orchestrator has to resolve. Note what you spotted in your re
 instead — that is how it reaches the human.
 
 If the slice turns out to be wrong, blocked, or bigger than it looked: write why in
-`.braid/report.md` and stop. Do not improvise a different scope.
+`.braid/run/report.md` and stop. Do not improvise a different scope.
 
 Nothing outside your worktree is yours to change: not the project's main checkout, not
 another worker's worktree, not your agent's own memory or settings. And never stop a
@@ -63,10 +63,11 @@ machine, not only yours.
 1. Whatever the project uses to format and check itself has been run and is clean.
 2. Your own verification passes — see below.
 3. Everything is committed.
-4. `.braid/report.md` exists.
+4. `.braid/run/report.md` exists.
 5. Nothing you started in the background is still running. A turn that ends while a test
    run is still going reads as finished: your branch can be judged and integrated before
    you commit what that run would have told you.
+6. Last, you ran `.braid/run/finish`: it records how you stopped.
 
 ## Long-running commands
 
@@ -76,11 +77,11 @@ into four: the run is cut off, you never see the
 result, you run it again with a pipe on the end — which hides the failure that was
 further up — so you run it a third time.
 
-So: **anything that might take minutes goes to a file under `.braid/`**, and you read the
+So: **anything that might take minutes goes to a file under `.braid/run/`**, and you read the
 file.
 
 ```bash
-npm test > .braid/test.log 2>&1; tail -40 .braid/test.log
+npm test > .braid/run/test.log 2>&1; tail -40 .braid/run/test.log
 ```
 
 **Missed something? Open the log again.** Re-reading is free. Re-running is minutes and
@@ -88,7 +89,7 @@ gives you the same bytes. If the project defines its own command for this, use t
 
 ## Your report
 
-Write `.braid/report.md` before you finish. The orchestrator reads it instead of your
+Write `.braid/run/report.md` before you finish. The orchestrator reads it instead of your
 transcript, so it has to stand alone:
 
 ```markdown
@@ -114,7 +115,7 @@ report that claims a test the diff does not contain is worse than no report at a
 
 Your worktree may have been provisioned before you started: a database, a port, a queue,
 a container — whatever this project has to give each worker its own of. What it did and
-where it recorded it is in this project's `braid.sh`, and its own rules below will say if
+where it recorded it is in this project's `.braid/hooks/setup`, and its own rules below will say if
 you need to know.
 
 **Use what you were given, and nothing else.** The defaults belong to the human running
@@ -125,6 +126,7 @@ the values you were handed.
 ## When you need the human
 
 Some things cannot be fixed from inside your session: a browser that has to be open and
-in the foreground, a credential you do not have, a service that is down. **Say what you
-need and wait.** Two or three failed attempts at the same thing is not going to start
+in the foreground, a credential you do not have, a service that is down. **Write what
+you need to `.braid/run/ask.md` and stop**: that is what tells the orchestrator you are
+asking. Two or three failed attempts at the same thing is not going to start
 working, and a worker burning turns on a retry loop is a worker nobody can tell is stuck.

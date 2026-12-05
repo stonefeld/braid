@@ -3,12 +3,11 @@
 
 import json
 import sys
-import time
 from pathlib import Path
 from typing import cast
 
 from braid import BraidError, ui
-from braid.run import git
+from braid.domain import worker
 
 RUN = ".braid/run"
 UNCOMMITTED = (
@@ -18,31 +17,14 @@ UNCOMMITTED = (
 
 
 def main(worktree: Path, payload: dict[str, object]) -> None:
-    branch = _git(worktree, "rev-parse", "--abbrev-ref", "HEAD")
-    head = _git(worktree, "rev-parse", "--short", "HEAD")
-    # .braid/ is excluded here, not left to .gitignore: it holds the report and this status, which a worker writes by finishing.
-    dirty = bool(_git(worktree, "status", "--porcelain", "--", ":!.braid"))
-
-    if dirty:
-        state = "dirty"
-    elif (worktree / RUN / "report.md").is_file():
-        state = "done"
-    else:
-        state = "done-no-report"
-    status = worktree / RUN / "status"
-    status.parent.mkdir(parents=True, exist_ok=True)
-    status.write_text(f"state={state}\nbranch={branch}\nhead={head}\nat={int(time.time())}\n", encoding="utf-8")
+    try:
+        dirty = worker.finish(worktree) == "dirty"
+    except BraidError:
+        return
 
     # stop_hook_active: this turn was already pushed back once, and blocking again would loop.
     if dirty and not payload.get("stop_hook_active"):
         ui.result(json.dumps({"decision": "block", "reason": UNCOMMITTED}))
-
-
-def _git(worktree: Path, *args: str) -> str:
-    try:
-        return git(*args, cwd=worktree)
-    except BraidError:
-        return ""
 
 
 def _payload() -> dict[str, object]:

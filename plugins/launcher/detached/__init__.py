@@ -9,7 +9,7 @@ api = 1
 DETACH = 'nohup bash -lc "$1" >"$2" 2>&1 </dev/null &'
 
 
-# The floor: always works, and .braid/session.log is a real place to look.
+# The floor: always works, and .braid/run/session.log is a real place to look.
 class Plugin(Launcher):
     headless = True
 
@@ -17,4 +17,4 @@ class Plugin(Launcher):
         return True
 
     def launch(self, worktree: Path, title: str, command: list[str]) -> None:
-        run("bash", "-c", DETACH, "bash", shlex.join(command), str(worktree / ".braid" / "session.log"), cwd=worktree)
+        run("bash", "-c", DETACH, "bash", shlex.join(command), str(worktree / ".braid" / "run" / "session.log"), cwd=worktree)

@@ -225,7 +225,7 @@ VERSION=$(cat "$SOURCE/VERSION" 2>/dev/null || echo "unknown")
 # and a repository's .braid/, never in here. `braid upgrade` saves in-place edits first.
 rm -rf "$DATA"
 mkdir -p "$DATA"
-for part in bin braid plugins skills VERSION; do
+for part in bin braid docs plugins skills VERSION; do
     if [ -e "$SOURCE/$part" ]; then
         cp -R "$SOURCE/$part" "$DATA/"
     fi

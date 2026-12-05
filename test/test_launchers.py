@@ -43,7 +43,7 @@ class Stubbed(unittest.TestCase):
         self.bin.mkdir()
         self.log = self.tmp / "calls.log"
         self.worktree = self.tmp / "agent-02-api"
-        (self.worktree / ".braid").mkdir(parents=True)
+        (self.worktree / ".braid" / "run").mkdir(parents=True)
         self.replies: dict[str, tuple[int, str]] = {}
         env = mock.patch.dict(os.environ, {"PATH": f"{self.bin}:/usr/bin:/bin", "STUB_LOG": str(self.log)})
         env.start()
@@ -288,7 +288,7 @@ class Detached(Stubbed):
         self.plugin.launch(self.worktree, "agent-02-api", COMMAND)
         self.assertLess(time.monotonic() - started, 1)
 
-        log = self.worktree / ".braid" / "session.log"
+        log = self.worktree / ".braid" / "run" / "session.log"
         self.assertEqual(self.wait_for(log, "ran in"), f'ran in {self.worktree}: --flag it\'s "$HOME"\n')
 
     def wait_for(self, log: Path, text: str) -> Optional[str]:

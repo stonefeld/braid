@@ -1,6 +1,6 @@
 from typing import Optional, Protocol
 
-from braid.commands import audit, config, design, doctor, init, learn, orchestrate, plan, plugin, review, upgrade, version
+from braid.commands import audit, config, design, doctor, init, learn, orchestrate, plan, plugin, review, spawn, upgrade, version
 from braid.commands import help as help_
 
 
@@ -23,6 +23,7 @@ COMMANDS: dict[str, Command] = {
     "plan": plan,
     "plugin": plugin,
     "review": review,
+    "spawn": spawn,
     "upgrade": upgrade,
     "version": version,
 }
