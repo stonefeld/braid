@@ -10,9 +10,9 @@ from pathlib import Path
 from types import ModuleType
 from typing import TypeVar, cast
 
-from braid import BraidError
 from braid.domain.repo import primary_checkout
-from braid.plugins import KINDS
+from braid.errors import BraidError
+from braid.plugins.base import KINDS
 
 API = 1
 BUILTIN = Path(__file__).resolve().parents[2] / "plugins"

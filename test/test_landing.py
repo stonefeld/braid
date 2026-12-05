@@ -6,7 +6,7 @@ import unittest
 from pathlib import Path
 
 from braid.domain import worker
-from braid.plugins import Source, supports
+from braid.plugins.base import Source, supports
 from braid.plugins.loader import plugin
 from test.test_workers import STUB, Repository, git
 
@@ -19,7 +19,7 @@ ARCHIVING = STUB + (
 GREEDY = """
 import subprocess
 from pathlib import Path
-from braid.plugins import Launcher
+from braid.plugins.base import Launcher
 
 api = 1
 

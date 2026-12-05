@@ -1,8 +1,8 @@
 import re
 from pathlib import Path
 
-from braid import BraidError
-from braid.plugins import Source
+from braid.errors import BraidError
+from braid.plugins.base import Source
 from braid.run import git
 
 api = 1

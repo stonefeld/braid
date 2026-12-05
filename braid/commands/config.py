@@ -1,7 +1,8 @@
 from pathlib import Path
 
-from braid import BraidError, ui
+from braid import ui
 from braid.domain import config
+from braid.errors import BraidError
 
 summary = "every value in effect, the line it came from and the lines it overrode"
 

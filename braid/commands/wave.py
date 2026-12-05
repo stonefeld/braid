@@ -1,11 +1,12 @@
 from pathlib import Path
 
-from braid import BraidError, ui
+from braid import ui
 from braid.domain import config, plan, seat, worker
 from braid.domain.hire import hire
 from braid.domain.repo import primary_checkout
 from braid.domain.slice import parse
-from braid.plugins import Source
+from braid.errors import BraidError
+from braid.plugins.base import Source
 from braid.plugins.loader import plugin
 from braid.run import git
 

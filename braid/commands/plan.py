@@ -1,9 +1,10 @@
 from pathlib import Path
 
-from braid import BraidError, ui
+from braid import ui
 from braid.domain import config, plan
 from braid.domain.slice import parse
-from braid.plugins import Source
+from braid.errors import BraidError
+from braid.plugins.base import Source
 from braid.plugins.loader import plugin
 
 summary = "derive the feature's waves from its slices and write its plan; --check writes nothing"

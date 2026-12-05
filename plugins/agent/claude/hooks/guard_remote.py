@@ -8,7 +8,8 @@ import shlex
 import sys
 from typing import Optional, cast
 
-from braid import BraidError, ui
+from braid import ui
+from braid.errors import BraidError
 from braid.run import git
 
 ROLES = ("worker", "orchestrator")

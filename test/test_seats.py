@@ -6,9 +6,9 @@ from pathlib import Path
 from typing import Optional
 from unittest import mock
 
-from braid import BraidError
 from braid.domain import config, seat
-from braid.plugins import Agent, Model
+from braid.errors import BraidError
+from braid.plugins.base import Agent, Model
 
 ROOT = Path(__file__).resolve().parents[1]
 BRAID = str(ROOT / "bin" / "braid")
@@ -18,7 +18,7 @@ STUB = '''
 import sys
 from pathlib import Path
 from typing import Optional
-from braid.plugins import Agent, Model
+from braid.plugins.base import Agent, Model
 
 api = 1
 SCRIPT = """

@@ -1,4 +1,6 @@
-from braid import BraidError, ui, version
+from braid import ui
+from braid.errors import BraidError
+from braid.version import version
 
 summary = "print the engine version"
 

@@ -3,7 +3,7 @@ import subprocess
 from pathlib import Path
 from typing import Optional, Union
 
-from braid import BraidError
+from braid.errors import BraidError
 
 
 def run(program: str, *args: str, cwd: Optional[Union[str, Path]] = None) -> str:

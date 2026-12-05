@@ -1,8 +1,8 @@
 import shutil
 from pathlib import Path
 
-from braid import BraidError
-from braid.plugins import Launcher
+from braid.errors import BraidError
+from braid.plugins.base import Launcher
 
 api = 1
 NAME = Path(__file__).parent.name

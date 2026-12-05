@@ -1,9 +1,10 @@
 import time
 from pathlib import Path
 
-from braid import BraidError, ui
+from braid import ui
 from braid.domain import worker
 from braid.domain.repo import primary_checkout
+from braid.errors import BraidError
 from braid.run import git
 
 summary = "block until no worker is working, or until --timeout seconds (default 480), then exit 3"

@@ -2,10 +2,12 @@ import difflib
 import shutil
 from pathlib import Path
 
-from braid import BraidError, ui, version
-from braid.plugins import KINDS
+from braid import ui
+from braid.errors import BraidError
+from braid.plugins.base import KINDS
 from braid.plugins.contract import check
 from braid.plugins.loader import BUILTIN, checked, everything, find, load, machine
+from braid.version import version
 
 summary = "list, write, fork, diff, drop and test plugins"
 USAGE = "braid plugin list | new|fork|diff|drop|test <kind> <name>"

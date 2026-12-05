@@ -6,8 +6,9 @@ import sys
 from pathlib import Path
 from typing import cast
 
-from braid import BraidError, ui
+from braid import ui
 from braid.domain import worker
+from braid.errors import BraidError
 
 RUN = ".braid/run"
 UNCOMMITTED = (

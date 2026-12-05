@@ -1,7 +1,7 @@
 import unittest
 
-from braid import BraidError
 from braid.domain.slice import Slice, parse
+from braid.errors import BraidError
 
 WELL_FORMED = """# Add the OAuth callback
 

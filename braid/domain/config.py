@@ -4,8 +4,8 @@ import re
 from pathlib import Path
 from typing import NamedTuple, Optional
 
-from braid import BraidError
 from braid.domain.repo import primary_checkout
+from braid.errors import BraidError
 
 SCHEMA = "1"
 SEATS = ("design", "orchestrate", "work", "review", "audit")

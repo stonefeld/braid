@@ -2,8 +2,8 @@ import shlex
 import shutil
 from pathlib import Path
 
-from braid import BraidError
-from braid.plugins import Launcher
+from braid.errors import BraidError
+from braid.plugins.base import Launcher
 from braid.run import run
 
 api = 1

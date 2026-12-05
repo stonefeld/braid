@@ -8,8 +8,8 @@ from pathlib import Path
 from typing import Optional, cast
 from unittest import mock
 
-from braid import BraidError
-from braid.plugins import Agent, Model, Turn
+from braid.errors import BraidError
+from braid.plugins.base import Agent, Model, Turn
 from braid.plugins.contract import check
 from braid.plugins.loader import BUILTIN, Found, load
 

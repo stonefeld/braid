@@ -2,7 +2,7 @@ import os
 from pathlib import Path
 from typing import Optional
 
-from braid import BraidError
+from braid.errors import BraidError
 from braid.run import logged
 
 FOLDER = Path(".braid") / "hooks"

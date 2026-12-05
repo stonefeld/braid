@@ -1,7 +1,7 @@
 from pathlib import Path
 
-from braid import BraidError
-from braid.plugins import Source
+from braid.errors import BraidError
+from braid.plugins.base import Source
 
 api = 1
 NAME = Path(__file__).parent.name

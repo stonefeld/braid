@@ -2,7 +2,7 @@ import shutil
 from pathlib import Path
 from typing import Optional
 
-from braid.plugins import Agent
+from braid.plugins.base import Agent
 
 api = 1
 NAME = Path(__file__).parent.name

@@ -3,8 +3,8 @@ import re
 from pathlib import Path
 from typing import Callable
 
-from braid import BraidError
 from braid.domain.config import SCHEMA, shown
+from braid.errors import BraidError
 
 # One per change of schema, keyed by the schema it reads: a file's text, rewritten at the next schema.
 MIGRATIONS: dict[str, Callable[[str], str]] = {}

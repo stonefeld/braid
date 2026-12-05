@@ -1,7 +1,7 @@
 import re
 
-from braid import BraidError
 from braid.domain.slice import Slice
+from braid.errors import BraidError
 
 FENCE = re.compile(r"^[ \t]*```[ \t]*braid[ \t]*\n.*?^[ \t]*```[ \t]*$", re.MULTILINE | re.DOTALL)
 SECTIONS = """

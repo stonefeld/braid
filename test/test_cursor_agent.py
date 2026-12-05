@@ -2,7 +2,7 @@ import unittest
 from pathlib import Path
 from unittest import mock
 
-from braid.plugins import Agent
+from braid.plugins.base import Agent
 from braid.plugins.contract import check
 from braid.plugins.loader import Found, load
 

@@ -1,10 +1,11 @@
 import shutil
 from pathlib import Path
 
-from braid import BraidError, ui
+from braid import ui
 from braid.domain import config, hooks, seat, worker
 from braid.domain.repo import checked_out, primary_checkout
-from braid.plugins import Agent, Launcher, Source, supports
+from braid.errors import BraidError
+from braid.plugins.base import Agent, Launcher, Source, supports
 from braid.plugins.loader import plugin
 from braid.run import git
 

@@ -7,8 +7,8 @@ from pathlib import Path
 from typing import Optional
 from unittest import mock
 
-from braid import BraidError
-from braid.plugins import Agent, Launcher, supports
+from braid.errors import BraidError
+from braid.plugins.base import Agent, Launcher, supports
 from braid.plugins.contract import check
 from braid.plugins.loader import plugin
 
@@ -19,7 +19,7 @@ from pathlib import Path
 from typing import Optional
 from unittest import mock
 
-from braid.plugins import Agent
+from braid.plugins.base import Agent
 
 api = 1
 

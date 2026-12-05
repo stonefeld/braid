@@ -5,13 +5,15 @@ from pathlib import Path
 from typing import Optional
 
 import braid
-from braid import BraidError, ui
+from braid import ui
 from braid.domain import config, hooks, seat
 from braid.domain.config import SEATS, Config, Line
 from braid.domain.repo import primary_checkout
-from braid.plugins import Agent, Launcher, supports
+from braid.errors import BraidError
+from braid.plugins.base import Agent, Launcher, supports
 from braid.plugins.loader import names, plugin
 from braid.run import git
+from braid.version import version
 
 summary = "check this machine and repository can run a wave; --fix takes the replacements agents name for retiring models"
 ROOT = Path(braid.__file__).resolve().parents[1]
@@ -73,13 +75,13 @@ def run(args: list[str]) -> int:
 
 
 def _versions(report: Report) -> None:
-    version, ref = braid.version(), ROOT / "REF"
+    installed, ref = version(), ROOT / "REF"
     if ref.is_file():
         source = ref.read_text(encoding="utf-8").strip()
-        released = source == f"v{version}"
-        report("ok" if released else "warn", f"braid {version} from {source}" + ("" if released else ", not a release"))
+        released = source == f"v{installed}"
+        report("ok" if released else "warn", f"braid {installed} from {source}" + ("" if released else ", not a release"))
     else:
-        report("ok", f"braid {version}, the checkout at {ROOT}")
+        report("ok", f"braid {installed}, the checkout at {ROOT}")
     found = re.search(r"(\d+)\.(\d+)[.\d]*", git("--version"))
     shown = found[0] if found else "of unknown version"
     if found and (int(found[1]), int(found[2])) >= GIT:

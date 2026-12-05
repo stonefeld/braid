@@ -8,7 +8,7 @@ import tempfile
 import unittest
 from pathlib import Path
 
-from braid.commands import COMMANDS
+from braid.cli import COMMANDS
 
 ROOT = Path(__file__).resolve().parents[1]
 BRAID = str(ROOT / "bin" / "braid")

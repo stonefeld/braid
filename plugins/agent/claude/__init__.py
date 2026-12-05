@@ -6,7 +6,7 @@ from pathlib import Path
 from typing import Optional
 
 import braid
-from braid.plugins import Agent, Model
+from braid.plugins.base import Agent, Model
 from braid.run import run
 
 api = 1

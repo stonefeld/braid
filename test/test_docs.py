@@ -2,7 +2,7 @@ import re
 import unittest
 from pathlib import Path
 
-from braid.commands import COMMANDS
+from braid.cli import COMMANDS
 from braid.domain.config import KEYS
 
 ROOT = Path(__file__).resolve().parents[1]
@@ -46,7 +46,7 @@ class TestDocs(unittest.TestCase):
         for name, text in _documents(FROM_SHELL):
             with self.subTest(name):
                 named = set(INLINE.findall(text) + [name for block in BLOCK.findall(text) for name in IN_BLOCK.findall(block)])
-                self.assertEqual(named - set(COMMANDS), set())
+                self.assertEqual(named - {*COMMANDS, "help"}, set())
 
     def test_every_variable_a_document_names_is_one_braid_sets(self) -> None:
         engine = "\n".join(path.read_text(encoding="utf-8") for top in ("braid", "plugins") for path in (ROOT / top).rglob("*.py"))

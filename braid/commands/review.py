@@ -1,7 +1,8 @@
 from pathlib import Path
 
-from braid import BraidError, ui
+from braid import ui
 from braid.domain import config, seat
+from braid.errors import BraidError
 from braid.run import git
 
 summary = "run the review seat in a worker's worktree, and print its verdict"

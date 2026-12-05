@@ -1,10 +1,11 @@
 from pathlib import Path
 from typing import Optional
 
-from braid import BraidError, ui
+from braid import ui
 from braid.domain import config, hooks, seat, worker
 from braid.domain.repo import checked_out
-from braid.plugins import Agent
+from braid.errors import BraidError
+from braid.plugins.base import Agent
 from braid.plugins.loader import plugin
 from braid.run import git
 

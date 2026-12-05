@@ -3,11 +3,12 @@ import sys
 from pathlib import Path
 from typing import Optional
 
-from braid import BraidError, ui
+from braid import ui
 from braid.domain.config import COMPLEXITIES, SCHEMA, SEATS, personal_file, shown
 from braid.domain.repo import primary_checkout
 from braid.domain.seat import DEFAULT
-from braid.plugins import Agent, Launcher
+from braid.errors import BraidError
+from braid.plugins.base import Agent, Launcher
 from braid.plugins.loader import names, plugin
 
 summary = "write this machine's and this repository's configuration where there is none; --yes asks nothing"

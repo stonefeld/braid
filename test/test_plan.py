@@ -8,9 +8,9 @@ import unittest
 from pathlib import Path
 from typing import Optional
 
-from braid import BraidError
 from braid.domain.plan import document, lines, waves
 from braid.domain.slice import Slice
+from braid.errors import BraidError
 
 ROOT = Path(__file__).resolve().parents[1]
 

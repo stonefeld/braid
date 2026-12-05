@@ -1,7 +1,8 @@
 from pathlib import Path
 
-from braid import BraidError, ui
+from braid import ui
 from braid.domain import hooks, worker
+from braid.errors import BraidError
 from braid.run import git
 
 summary = "run the repository's gate hook on the checkout you stand in"

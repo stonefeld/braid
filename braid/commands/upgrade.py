@@ -5,13 +5,15 @@ import tempfile
 import time
 from pathlib import Path
 
-from braid import BraidError, ui, version
+from braid import ui
 from braid.domain import schema
 from braid.domain.config import SCHEMA, personal_file, shown
 from braid.domain.repo import primary_checkout
+from braid.errors import BraidError
 from braid.plugins.loader import everything
 from braid.run import git
 from braid.run import run as run_process
+from braid.version import version
 
 summary = "replace braid's own files with another version, migrate your configuration, then test your plugins on it"
 USAGE = "braid upgrade [--ref REF | --from DIR | --migrate]"

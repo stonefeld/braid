@@ -1,8 +1,9 @@
 from pathlib import Path
 
-from braid import BraidError, ui
+from braid import ui
 from braid.domain import config, seat
 from braid.domain.repo import primary_checkout
+from braid.errors import BraidError
 
 summary = "open the braid-learn skill in the design seat to write the hooks; --machine, your seats"
 SKILL = "braid-learn"

@@ -2,9 +2,9 @@ import re
 from pathlib import Path
 from typing import NamedTuple, Optional
 
-from braid import BraidError
 from braid.domain.config import Config
-from braid.plugins import Agent, supports
+from braid.errors import BraidError
+from braid.plugins.base import Agent, supports
 from braid.plugins.loader import plugin
 from braid.run import attached
 

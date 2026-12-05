@@ -7,9 +7,9 @@ import unittest
 from pathlib import Path
 from typing import Optional
 
-from braid import BraidError
 from braid.domain import hooks, worker
-from braid.plugins import Agent, Turn
+from braid.errors import BraidError
+from braid.plugins.base import Agent, Turn
 
 ROOT = Path(__file__).resolve().parents[1]
 BRAID = str(ROOT / "bin" / "braid")
@@ -19,7 +19,7 @@ STUB = """
 import sys
 from pathlib import Path
 from typing import Optional
-from braid.plugins import Agent
+from braid.plugins.base import Agent
 
 api = 1
 SCRIPT = "import sys; from pathlib import Path; Path('.braid/run/seen').write_text(chr(0).join(sys.argv[1:]))"

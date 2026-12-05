@@ -2,8 +2,8 @@ import difflib
 import re
 from typing import NamedTuple
 
-from braid import BraidError
 from braid.domain.config import COMPLEXITIES
+from braid.errors import BraidError
 
 KEYS = ("complexity", "setup", "blocked-by")
 OPENS = re.compile(r"[ \t]*```[ \t]*braid[ \t]*")

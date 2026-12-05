@@ -5,8 +5,8 @@ import shutil
 from pathlib import Path
 from typing import Optional, cast
 
-from braid import BraidError
-from braid.plugins import Agent, Model, Turn
+from braid.errors import BraidError
+from braid.plugins.base import Agent, Model, Turn
 from braid.run import run
 
 from . import sessions

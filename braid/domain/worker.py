@@ -5,9 +5,9 @@ import time
 from pathlib import Path
 from typing import NamedTuple, Optional
 
-from braid import BraidError
 from braid.domain.repo import worktrees
-from braid.plugins import Agent, supports
+from braid.errors import BraidError
+from braid.plugins.base import Agent, supports
 from braid.plugins.loader import plugin
 from braid.run import git
 

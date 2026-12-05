@@ -1,8 +1,9 @@
 from pathlib import Path
 
-from braid import BraidError, ui
+from braid import ui
 from braid.domain import seat
 from braid.domain.hire import hire
+from braid.errors import BraidError
 from braid.run import git
 
 summary = "start a worker on one slice: its branch and worktree off the branch you stand on, its setup hook, its agent"

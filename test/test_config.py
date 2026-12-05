@@ -6,8 +6,8 @@ from pathlib import Path
 from typing import Optional
 from unittest import mock
 
-from braid import BraidError
 from braid.domain import config
+from braid.errors import BraidError
 
 ROOT = Path(__file__).resolve().parents[1]
 BRAID = str(ROOT / "bin" / "braid")

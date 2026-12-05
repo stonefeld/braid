@@ -3,7 +3,7 @@ import tempfile
 import unittest
 from pathlib import Path
 
-from braid import BraidError
+from braid.errors import BraidError
 from braid.run import git, run
 
 

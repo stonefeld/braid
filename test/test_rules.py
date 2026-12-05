@@ -113,7 +113,7 @@ class Rules(unittest.TestCase):
                     open_fences.append(fence[1])
             self.assertEqual(open_fences, [], f"{path.relative_to(ROOT)}: a code fence never closed")
 
-    # What two commands share lives in braid/domain/; the registry in braid/commands/__init__.py is the one importer.
+    # What two commands share lives in braid/domain/; braid/cli.py is the one importer.
     def test_no_command_imports_another(self) -> None:
         commands = {path.stem for path in (ROOT / "braid" / "commands").glob("*.py")} - {"__init__"}
         for name in sorted(commands):

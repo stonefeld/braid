@@ -5,11 +5,11 @@ import time
 from pathlib import Path
 
 import braid
-from braid import BraidError
 from braid.domain import config, hooks, seat, worker
 from braid.domain.repo import primary_checkout
 from braid.domain.slice import parse
-from braid.plugins import Launcher, Source, supports
+from braid.errors import BraidError
+from braid.plugins.base import Launcher, Source, supports
 from braid.plugins.loader import plugin
 from braid.run import git
 

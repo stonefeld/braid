@@ -3,7 +3,7 @@ import tempfile
 import unittest
 from pathlib import Path
 
-from braid.commands import COMMANDS
+from braid.cli import COMMANDS
 from braid.domain import seat
 
 SKILLS = Path(__file__).resolve().parents[1] / "skills"
@@ -29,7 +29,7 @@ class TestSkills(unittest.TestCase):
                 self.assertLessEqual(len(found[2]), 1024)
 
     def test_each_skill_names_only_commands_braid_has(self) -> None:
-        known = set(COMMANDS)
+        known = {*COMMANDS, "help"}
         for name in NAMES:
             with self.subTest(name):
                 self.assertEqual(set(_named(_text(name))) - known, set())

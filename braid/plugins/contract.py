@@ -3,7 +3,7 @@ from abc import ABC
 from pathlib import Path
 from typing import Callable, Optional, Union, cast
 
-from braid.plugins import KINDS, Agent, Launcher, Model, supports
+from braid.plugins.base import KINDS, Agent, Launcher, Model, supports
 
 PROMPT = "Build it — naïve 'quotes', \"$HOME\", `ticks`;\nand a second line"
 MODEL = "model-under-test"

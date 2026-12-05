@@ -1,7 +1,7 @@
 import shlex
 from pathlib import Path
 
-from braid.plugins import Launcher
+from braid.plugins.base import Launcher
 from braid.run import run
 
 api = 1

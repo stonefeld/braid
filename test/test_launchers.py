@@ -9,8 +9,8 @@ from pathlib import Path
 from typing import Optional
 from unittest import mock
 
-from braid import BraidError
-from braid.plugins import Launcher
+from braid.errors import BraidError
+from braid.plugins.base import Launcher
 from braid.plugins.contract import check
 from braid.plugins.loader import Found, load
 
