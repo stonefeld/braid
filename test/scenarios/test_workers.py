@@ -264,6 +264,16 @@ class Protocol(Repository):
         self.assertEqual(worker.state(w, Turns(Turn(later, "ended", later))), "done")
         self.assertEqual(worker.state(w, Turns(Turn(0, "running", 0))), "done-no-report")
 
+    def test_finish_run_mid_turn_is_not_a_stop_while_the_turn_goes_on(self) -> None:
+        w = self.made()
+        self.work(w)
+        (w.worktree / "scratch.txt").write_text("scratch\n")
+        self.finish(w)
+        started, later = time.time() - 30, time.time() + 5
+        self.assertEqual(worker.state(w, Turns(Turn(later, "running", started))), "working")
+        # Killed mid-turn, the agent writes nothing after finish: the status stands.
+        self.assertEqual(worker.state(w, Turns(Turn(started, "running", started))), "dirty")
+
     # e2e.sh: "what a worker's own run leaves behind".
     def test_nothing_a_worker_runs_leaves_in_its_run_folder_can_be_committed(self) -> None:
         w = self.made()

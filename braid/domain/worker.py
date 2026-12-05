@@ -196,15 +196,17 @@ def state(worker: Worker, agent: Optional[Agent]) -> str:
     """working, asking, done, done-no-report, dirty or stale; the agent's own turns outrank an older status."""
     run = worker.worktree / RUN
     recorded = _fields(run / "status")
+    since = float(recorded.get("at") or 0)
     turn = agent.turn(worker.worktree, float(worker.created)) if agent and supports(agent, "turn") else None
-    newer = turn if turn and turn.at > float(recorded.get("at") or 0) else None
+    # A turn still writing after the status was recorded is not over, whatever that status said:
+    # the worker was sent back to work, or ran finish before it was done.
+    running = turn is not None and turn.state == "running" and turn.moved >= since
 
-    # A worker sent back to work after it stopped is working, whatever its status said.
-    if newer and newer.state == "running":
+    if running:
         return "working"
     if (run / "ask.md").is_file():
         return "asking"
-    if newer and newer.state == "ended":
+    if turn and turn.state == "ended" and turn.at > since:
         return settled(worker.worktree)
     if recorded.get("state") in STOPPED:
         return recorded["state"]
