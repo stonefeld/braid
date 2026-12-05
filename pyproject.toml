@@ -2,7 +2,6 @@
 [tool.ruff]
 line-length = 160
 target-version = "py39"
-extend-exclude = ["lib", "test/ask.py", "test/codex_session.py", "test/multibyte.py"]
 
 [tool.ruff.lint]
 select = ["E", "F", "I", "B", "UP", "A", "TID", "T20", "RUF100"]
@@ -25,4 +24,4 @@ select = ["E", "F", "I", "B", "UP", "A", "TID", "T20", "RUF100"]
 [tool.basedpyright]
 pythonVersion = "3.9"
 typeCheckingMode = "strict"
-exclude = ["**/__pycache__", "**/.*", "lib", "test/ask.py", "test/codex_session.py", "test/multibyte.py"]
+exclude = ["**/__pycache__", "**/.*"]

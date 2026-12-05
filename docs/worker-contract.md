@@ -1,8 +1,8 @@
 # Worker contract
 
 You are an **implementation worker**. You were given one slice of work, in your own git worktree,
-on your own branch. An orchestrator on the feature branch launched you and will integrate
-your work.
+on your own branch. An orchestrator on the feature branch launched you and will land your
+work on it.
 
 This contract came with your slice — injected at session start, or at the top of the
 prompt that started you, and on disk at `.braid/run/contract.md`. It is not advice.
@@ -65,7 +65,7 @@ machine, not only yours.
 3. Everything is committed.
 4. `.braid/run/report.md` exists.
 5. Nothing you started in the background is still running. A turn that ends while a test
-   run is still going reads as finished: your branch can be judged and integrated before
+   run is still going reads as finished: your branch can be judged and landed before
    you commit what that run would have told you.
 6. Last, you ran `.braid/run/finish`: it records how you stopped.
 
@@ -115,8 +115,8 @@ report that claims a test the diff does not contain is worse than no report at a
 
 Your worktree may have been provisioned before you started: a database, a port, a queue,
 a container — whatever this project has to give each worker its own of. What it did and
-where it recorded it is in this project's `.braid/hooks/setup`, and its own rules below will say if
-you need to know.
+where it recorded it is in this project's `.braid/hooks/setup`: read it when you need to
+know.
 
 **Use what you were given, and nothing else.** The defaults belong to the human running
 this repository and are usually pointed at real data. If something you were given is
