@@ -60,7 +60,7 @@ class Orca(Stubbed):
         with mock.patch.dict(os.environ, {"ORCA_DEV_REPO_ROOT": "/src/orca"}):
             self.assertTrue(self.plugin.available())
 
-    def test_launch_waits_for_orca_to_see_the_worktree_then_opens_a_titled_terminal(self) -> None:
+    def test_launch_waits_for_orca_to_see_the_worktree_then_names_its_card_and_opens_a_titled_terminal(self) -> None:
         self.running()
         self.reply("terminal create", 0, {"result": {"terminal": {"handle": "term_1", "surface": "visible"}}})
         self.plugin.launch(self.worktree, "agent-02-api", COMMAND)
@@ -70,6 +70,20 @@ class Orca(Stubbed):
             self.calls(),
             [
                 ["orca", "worktree", "show", "--worktree", selector, "--json"],
+                [
+                    "orca",
+                    "worktree",
+                    "set",
+                    "--worktree",
+                    selector,
+                    "--parent-worktree",
+                    "current",
+                    "--display-name",
+                    "agent-02-api",
+                    "--workspace-status",
+                    "in-progress",
+                    "--json",
+                ],
                 ["orca", "terminal", "create", "--worktree", selector, "--title", "agent-02-api", "--command", shell, "--json"],
             ],
         )
@@ -84,7 +98,13 @@ class Orca(Stubbed):
         with mock.patch("time.sleep", side_effect=scanned) as sleep:
             self.plugin.launch(self.worktree, "agent-02-api", COMMAND)
         sleep.assert_called_once_with(1)
-        self.assertEqual([c[1:3] for c in self.calls()], [["worktree", "show"], ["worktree", "show"], ["terminal", "create"]])
+        self.assertEqual([c[1:3] for c in self.calls()], [["worktree", "show"], ["worktree", "show"], ["worktree", "set"], ["terminal", "create"]])
+
+    def test_a_parent_orca_does_not_know_still_launches(self) -> None:
+        self.running()
+        self.reply("worktree set", 1)
+        self.plugin.launch(self.worktree, "agent-02-api", COMMAND)
+        self.assertEqual(self.calls()[-1][1:3], ["terminal", "create"])
 
     def test_a_worktree_orca_never_sees_names_the_repository_to_add(self) -> None:
         self.stub("orca")

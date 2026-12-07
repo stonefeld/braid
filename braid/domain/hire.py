@@ -7,7 +7,7 @@ from pathlib import Path
 import braid
 from braid.domain import config, hooks, seat, worker
 from braid.domain.repo import primary_checkout
-from braid.domain.slice import parse
+from braid.domain.slice import heading, parse
 from braid.errors import BraidError
 from braid.plugins.base import Launcher, Source, supports
 from braid.plugins.loader import plugin
@@ -70,7 +70,9 @@ def hire(here: Path, feature: str, slice_id: str) -> tuple[seat.Seat, worker.Wor
     # Anything that fails from here leaves a worktree that blocks the retry, so it is undone and the command can simply be run again.
     try:
         _ready(hired, here, text, work)
-        launcher.launch(worktree, branch, ["sh", "-c", '"$@"; exec "$0"', str(worktree / worker.RUN / "finish"), *_command(hired, work, launcher)])
+        launcher.launch(
+            worktree, heading(text) or branch, ["sh", "-c", '"$@"; exec "$0"', str(worktree / worker.RUN / "finish"), *_command(hired, work, launcher)]
+        )
     except BraidError:
         _unwind(hired, here)
         raise

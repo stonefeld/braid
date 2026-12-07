@@ -49,6 +49,24 @@ class Plugin(Launcher):
             checkout = primary_checkout(worktree) or worktree
             raise BraidError(f"orca has not seen {worktree} — is its repository added to orca? orca repo add --path {checkout}")
 
+        # Nests the worker's card under the orchestrator's worktree, which orca resolves from our cwd; a card orca will not change still gets its terminal.
+        try:
+            run(
+                cli,
+                "worktree",
+                "set",
+                "--worktree",
+                selector,
+                "--parent-worktree",
+                "current",
+                "--display-name",
+                title,
+                "--workspace-status",
+                "in-progress",
+                "--json",
+            )
+        except BraidError:
+            pass
         run(cli, "terminal", "create", "--worktree", selector, "--title", title, "--command", shlex.join(command), "--json")
 
     def forget(self, worktree: Path) -> None:

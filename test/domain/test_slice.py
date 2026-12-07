@@ -1,6 +1,6 @@
 import unittest
 
-from braid.domain.slice import Slice, parse
+from braid.domain.slice import Slice, heading, parse
 from braid.errors import BraidError
 
 WELL_FORMED = """# Add the OAuth callback
@@ -89,6 +89,14 @@ class BlockedBy(unittest.TestCase):
     def test_a_later_section_ends_the_prose_list(self) -> None:
         text = block("complexity: low", "setup: no") + "\n## Blocked by\n#9\n\n## Acceptance\n- closes #77\n"
         self.assertEqual(parse("s", text).blocked_by, ("9",))
+
+
+class Heading(unittest.TestCase):
+    def test_the_first_top_level_heading_is_the_slices_title(self) -> None:
+        self.assertEqual(heading(WELL_FORMED), "Add the OAuth callback")
+
+    def test_a_slice_without_one_has_none(self) -> None:
+        self.assertIsNone(heading(block("complexity: low", "setup: no") + "\n## What to build\n"))
 
 
 if __name__ == "__main__":
