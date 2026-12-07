@@ -60,7 +60,7 @@ class Orca(Stubbed):
         with mock.patch.dict(os.environ, {"ORCA_DEV_REPO_ROOT": "/src/orca"}):
             self.assertTrue(self.plugin.available())
 
-    def test_launch_waits_for_orca_to_see_the_worktree_then_opens_a_titled_terminal(self) -> None:
+    def test_launch_waits_for_orca_to_see_the_worktree_then_names_its_card_and_opens_a_titled_terminal(self) -> None:
         self.running()
         self.reply("terminal create", 0, {"result": {"terminal": {"handle": "term_1", "surface": "visible"}}})
         self.plugin.launch(self.worktree, "agent-02-api", COMMAND)
@@ -70,7 +70,20 @@ class Orca(Stubbed):
             self.calls(),
             [
                 ["orca", "worktree", "show", "--worktree", selector, "--json"],
-                ["orca", "worktree", "set", "--worktree", selector, "--parent-worktree", "current", "--json"],
+                [
+                    "orca",
+                    "worktree",
+                    "set",
+                    "--worktree",
+                    selector,
+                    "--parent-worktree",
+                    "current",
+                    "--display-name",
+                    "agent-02-api",
+                    "--workspace-status",
+                    "in-progress",
+                    "--json",
+                ],
                 ["orca", "terminal", "create", "--worktree", selector, "--title", "agent-02-api", "--command", shell, "--json"],
             ],
         )

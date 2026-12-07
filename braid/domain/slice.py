@@ -1,6 +1,6 @@
 import difflib
 import re
-from typing import NamedTuple
+from typing import NamedTuple, Optional
 
 from braid.domain.config import COMPLEXITIES
 from braid.errors import BraidError
@@ -10,6 +10,7 @@ OPENS = re.compile(r"[ \t]*```[ \t]*braid[ \t]*")
 CLOSES = re.compile(r"[ \t]*```.*")
 ID = re.compile(r"[0-9A-Za-z][0-9A-Za-z._-]*")
 BLOCKED_BY_HEADING = re.compile(r"#+\s*blocked\s+by\b.*", re.IGNORECASE)
+TITLE = re.compile(r"#[ \t]+(.+)")
 
 
 class Slice(NamedTuple):
@@ -38,6 +39,15 @@ def parse(slice_id: str, text: str) -> Slice:
     if block and prose and set(block) != set(prose):
         raise BraidError(f"{slice_id}: blocked-by: {', '.join(block)} disagrees with its '## Blocked by': {', '.join(prose)} — make them match")
     return Slice(slice_id, fields["complexity"], setup == "yes", block or prose)
+
+
+def heading(text: str) -> Optional[str]:
+    """The slice's title, as a person reading it sees it: its first top-level heading."""
+    for line in text.splitlines():
+        title = TITLE.fullmatch(line.strip())
+        if title:
+            return title.group(1).strip()
+    return None
 
 
 def _block(slice_id: str, lines: list[str]) -> list[str]:
