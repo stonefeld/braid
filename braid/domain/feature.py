@@ -5,7 +5,7 @@ from braid.domain import worker
 from braid.domain.repo import TRUNKS, worktrees
 from braid.run import git
 
-# In git's own section for the branch, so it is renamed and deleted with it, and every worktree reads it.
+# In git's own section for the branch, so it is renamed and deleted with it (ADR 0008).
 KEY = "braid-feature"
 
 
