@@ -69,4 +69,5 @@ report and status. It ignores itself, and is never committed.
 
 Which feature a branch is for is `branch.<name>.braid-feature` in the repository's git
 configuration, written by `braid plan`, `spawn`, `wave` and `orchestrate` and removed by
-`braid reap --feature`. It is how `braid status` and `braid wait` need no argument.
+`braid reap --feature`. It is how `braid status` and `braid wait` need no argument
+([ADR 0008](adr/0008-a-branch-knows-its-feature.md)).
