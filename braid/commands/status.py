@@ -78,6 +78,9 @@ def _next(here: Path, checkout: Path, feature: str, states: list[tuple[worker.Wo
     elif first_todo is not None:
         ui.result(f"{len(kinds['todo'])} not started")
         ui.result(f"next → braid wave {feature} {first_todo}")
+    elif not planned and not landed:
+        ui.result(f"{feature} has no slices yet")
+        ui.result(f"next → braid design {feature}")
     else:
         ui.result(f"every slice of {feature} has landed")
         ui.result(f"next → braid audit {feature}, then braid reap --feature {feature}")

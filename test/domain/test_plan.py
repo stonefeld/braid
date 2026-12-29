@@ -231,7 +231,7 @@ class Command(unittest.TestCase):
         self.issue(100, "Payments", "", (101, 102))
         self.issue(101, "Take a payment", slice_text("Take a payment"), labels=["ready"])
         self.issue(102, "A spike", "not a slice", labels=["spike"])
-        self.assertEqual(self.ok("100", "--check"), "wave 1: 101\n")
+        self.assertEqual(self.ok("100", "--check"), "open sub-issues of #100 that are not slices, without the label 'ready': #102\nwave 1: 101\n")
 
     def test_a_tracker_feature_is_its_parent_issue(self) -> None:
         self.source("github")
