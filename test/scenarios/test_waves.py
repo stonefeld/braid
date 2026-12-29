@@ -166,6 +166,12 @@ class Wave(Repository):
         self.assertIn("wave 1: 1 working, 2 todo", out)
         self.assertIn("next → braid wait", out)
 
+    def test_a_feature_with_no_slices_has_not_landed(self) -> None:
+        self.write("docs/specs/billing/prd.md", "The design.\n")
+        out = self.braid("status", "billing").stdout
+        self.assertNotIn("landed", out)
+        self.assertIn("next → braid design billing", out)
+
     def test_wait_gives_up_after_its_timeout(self) -> None:
         worktree = self.spawn()
         self.stopped(worktree)

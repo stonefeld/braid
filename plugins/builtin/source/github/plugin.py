@@ -3,6 +3,7 @@ import shutil
 import tempfile
 from pathlib import Path
 
+from braid import ui
 from braid.domain import config
 from braid.errors import BraidError
 from braid.plugins.base import Source
@@ -25,10 +26,16 @@ class GitHub(Source):
         if not label:
             return opened
         launchable: list[str] = []
+        withdrawn: list[str] = []
         for number in opened:
             labels = json.loads(_gh(f"read the labels of #{number}", "issue", "view", number, "--json", "labels"))["labels"]
             if label.winner.value in [each["name"] for each in labels]:
                 launchable.append(number)
+            else:
+                withdrawn.append(f"#{number}")
+
+        if withdrawn:
+            ui.result(f"open sub-issues of #{parent} that are not slices, without the label '{label.winner.value}': {', '.join(withdrawn)}")
         return launchable
 
     def read(self, feature: str, slice_id: str) -> str:
