@@ -66,3 +66,7 @@ the line. `profile` is the one key only `.braid/local.ini` may set. `max_workers
 `.braid/run/` in every checkout braid runs in holds what braid and its sessions write:
 logs, the review and audit verdicts, and in a worker's worktree its slice, contract,
 report and status. It ignores itself, and is never committed.
+
+Which feature a branch is for is `branch.<name>.braid-feature` in the repository's git
+configuration, written by `braid plan`, `spawn`, `wave` and `orchestrate` and removed by
+`braid reap --feature`. It is how `braid status` and `braid wait` need no argument.

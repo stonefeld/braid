@@ -205,6 +205,11 @@ class Commands(Repository):
         self.assertRegex(done.stdout, r"(?m)^review +stub .* ~/.config/braid/config.ini:1$")
         self.assertNotRegex(done.stdout, r"(?m)^audit")
 
+    def test_orchestrate_makes_the_feature_its_branchs(self) -> None:
+        self.braid("orchestrate", "1842")
+        known = subprocess.run(["git", "config", "branch.feat/auth.braid-feature"], cwd=self.repo, capture_output=True, text=True)
+        self.assertEqual(known.stdout, "1842\n")
+
     # e2e.sh: "the two questions, answered" — the model chosen reaches the session, and default lets the CLI choose.
     def test_design_prints_the_model_it_opens_the_session_on(self) -> None:
         self.write(".braid/local.ini", "[design]\nagent = stub\neffort = default\n")

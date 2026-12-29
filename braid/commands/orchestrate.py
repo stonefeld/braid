@@ -2,6 +2,7 @@ from pathlib import Path
 
 from braid import ui
 from braid.domain import config, seat
+from braid.domain.feature import remember
 from braid.errors import BraidError
 from braid.run import git
 
@@ -18,4 +19,6 @@ def run(args: list[str]) -> int:
     seats = [seat.resolve(settings, name) for name in ("orchestrate", *later)]
     for each in seats:
         ui.result(seat.line(each))
-    return seat.launch(seats[0], Path(git("rev-parse", "--show-toplevel")), args[0])
+    here = Path(git("rev-parse", "--show-toplevel"))
+    remember(here, args[0])
+    return seat.launch(seats[0], here, args[0])
