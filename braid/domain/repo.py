@@ -4,6 +4,9 @@ from typing import Optional
 from braid.errors import BraidError
 from braid.run import git
 
+# What braid never commits to (ADR 0007).
+TRUNKS = ("main", "master")
+
 
 def primary_checkout(cwd: Optional[Path] = None) -> Optional[Path]:
     here = cwd or Path.cwd()

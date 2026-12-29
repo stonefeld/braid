@@ -3,34 +3,41 @@ from typing import Optional
 
 from braid import ui
 from braid.domain import config, plan, worker
-from braid.domain.repo import primary_checkout
+from braid.domain.feature import current
+from braid.domain.repo import checked_out, primary_checkout
 from braid.domain.slice import parse
 from braid.errors import BraidError
 from braid.plugins.base import Source
 from braid.plugins.loader import plugin
+from braid.run import git
 
-summary = "every worker's state; with none working, what to run next and why"
+summary = "where this branch's feature is: its workers, its waves, and what to run next and why"
 USAGE = "usage: braid status [<feature>]"
 
 
 def run(args: list[str]) -> None:
     if len(args) > 1 or any(arg.startswith("-") for arg in args):
         raise BraidError(USAGE)
-    here = Path.cwd()
-    checkout = primary_checkout(here)
+    checkout = primary_checkout()
     if not checkout:
         raise BraidError("not in a git repository — braid status runs in a feature's checkout")
-    states = worker.states(worker.hired(checkout, args[0] if args else "*"))
+    here = Path(git("rev-parse", "--show-toplevel"))
+    hired = worker.hired(checkout)
+    feature = args[0] if args else current(here, hired)
+    states = worker.states([w for w in hired if feature in (None, w.feature)])
 
+    if feature:
+        ui.result(f"feature {feature}")
     for line in worker.table(states):
         ui.result(line)
-    if any(state == "working" for _, state in states):
+    if not feature:
+        ui.result("this branch has no feature — name one: braid status <feature>. A feature's own branch knows it from braid plan, spawn, wave or orchestrate")
         return
-    features = sorted({w.feature for w, _ in states})
-    if args or len(features) == 1:
-        _next(here, checkout, args[0] if args else features[0], states)
-    else:
-        ui.result("name the feature to see what to run next: braid status <feature>")
+
+    # What has landed is asked of the feature's branch, which a worker's worktree does not stand on.
+    if (here / worker.RUN / "worker").is_file():
+        here = checked_out(here, worker.load(here).base) or here
+    _next(here, checkout, feature, states)
 
 
 def _next(here: Path, checkout: Path, feature: str, states: list[tuple[worker.Worker, str]]) -> None:
@@ -40,7 +47,7 @@ def _next(here: Path, checkout: Path, feature: str, states: list[tuple[worker.Wo
     landed = worker.landed_slices(here, feature, [w for w, _ in states])
     held = {w.slice: state for w, state in states if w.feature == feature}
 
-    kinds: dict[str, list[str]] = {"landed": [], "ready": [], "waiting": [], "todo": []}
+    kinds: dict[str, list[str]] = {"landed": [], "ready": [], "working": [], "waiting": [], "todo": []}
     first_todo: Optional[int] = None
     ui.result()
     for number, wave in enumerate(planned, 1):
@@ -55,7 +62,11 @@ def _next(here: Path, checkout: Path, feature: str, states: list[tuple[worker.Wo
 
     ui.result()
     reap = [slice_id for slice_id in kinds["landed"] if slice_id in held]
-    if kinds["waiting"]:
+    working = [slice_id for slice_id, state in held.items() if state == "working"]
+    if working:
+        ui.result(f"{len(working)} working: {', '.join(working)}")
+        ui.result("next → braid wait")
+    elif kinds["waiting"]:
         ui.result(f"{len(kinds['waiting'])} waiting on someone to read them: {', '.join(kinds['waiting'])}")
         ui.result("next → read the .braid/run/ask.md or session.log in their worktrees")
     elif kinds["ready"]:
@@ -78,4 +89,6 @@ def _kind(slice_id: str, landed: set[str], held: dict[str, str]) -> str:
         return "landed"
     if slice_id not in held:
         return "todo"
+    if held[slice_id] == "working":
+        return "working"
     return "ready" if held[slice_id] in worker.STOPPED else "waiting"

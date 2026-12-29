@@ -107,6 +107,65 @@ class Wave(Repository):
         self.assertIn("no workers", done.stdout)
         self.assertIn("braid status <feature>", done.stdout)
 
+    def test_status_knows_the_feature_of_the_branch_it_stands_on(self) -> None:
+        self.assertEqual(self.braid("plan", "auth").returncode, 0)
+        done = self.braid("status", cwd=self.repo / "docs")
+        self.assertEqual(done.returncode, 0, done.stderr)
+        self.assertEqual(done.stdout, self.braid("status", "auth").stdout)
+        self.assertIn("feature auth", done.stdout)
+        self.assertIn("next → braid wave auth 1", done.stdout)
+
+        # Another worktree is another branch, and another feature.
+        other = self.repo.parent / "billing"
+        git("worktree", "add", "-q", "-b", "feat/billing", str(other), cwd=self.repo)
+        self.write("docs/specs/billing/01-invoice.md", BLOCKED.format(id="01-invoice", blockers=""), where=other)
+        self.assertEqual(self.braid("plan", "billing", cwd=other).returncode, 0)
+        self.assertIn("next → braid wave billing 1", self.braid("status", cwd=other).stdout)
+        self.assertIn("next → braid wave auth 1", self.braid("status").stdout)
+
+    def test_the_feature_is_known_from_its_workers_and_after_the_last_is_reaped(self) -> None:
+        self.stopped(self.spawn())
+        self.assertIn("feature auth", self.braid("status").stdout)
+        self.reaped("01-login")
+        self.assertIn("wave 1: 1 landed, 2 todo", self.braid("status").stdout)
+
+    def test_a_feature_started_before_braid_wrote_it_down_is_known_from_its_workers(self) -> None:
+        self.stopped(self.spawn())
+        git("config", "--unset", "branch.feat/auth.braid-feature", cwd=self.repo)
+        other = self.repo.parent / "billing"
+        git("worktree", "add", "-q", "-b", "feat/billing", str(other), cwd=self.repo)
+        self.write("docs/specs/billing/01-invoice.md", BLOCKED.format(id="01-invoice", blockers=""), where=other)
+        self.assertEqual(self.braid("spawn", "billing", "01-invoice", cwd=other).returncode, 0)
+        self.stopped(self.home / ".braid/worktrees/project/billing/01-invoice")
+
+        out = self.braid("status").stdout
+        self.assertIn("feature auth", out)
+        self.assertNotIn("01-invoice", out)
+        self.assertNotIn("01-invoice", self.braid("wait").stdout)
+
+    def test_the_trunk_belongs_to_no_feature(self) -> None:
+        git("checkout", "-q", "main", cwd=self.repo)
+        self.assertEqual(self.braid("plan", "auth").returncode, 0)
+        self.assertIn("braid status <feature>", self.braid("status").stdout)
+
+    def test_status_in_a_workers_worktree_says_where_its_feature_is(self) -> None:
+        worktree = self.spawn()
+        self.stopped(worktree)
+        (worktree / "login.txt").write_text("login\n")
+        git("add", "-A", cwd=worktree)
+        git("commit", "-q", "-m", "feat: login", cwd=worktree)
+        out = self.braid("status", cwd=worktree).stdout
+        self.assertIn("feature auth", out)
+        self.assertIn("wave 1: 1 ready, 2 todo", out)
+
+    def test_status_says_the_waves_while_a_worker_is_working(self) -> None:
+        worktree = self.spawn()
+        self.stopped(worktree)
+        (worktree / ".braid/run/status").unlink()
+        out = self.braid("status").stdout
+        self.assertIn("wave 1: 1 working, 2 todo", out)
+        self.assertIn("next → braid wait", out)
+
     def test_wait_gives_up_after_its_timeout(self) -> None:
         worktree = self.spawn()
         self.stopped(worktree)

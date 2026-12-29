@@ -3,7 +3,8 @@ from pathlib import Path
 
 from braid import ui
 from braid.domain import config, hooks, seat, worker
-from braid.domain.repo import checked_out, primary_checkout
+from braid.domain.feature import forget
+from braid.domain.repo import TRUNKS, checked_out, primary_checkout
 from braid.errors import BraidError
 from braid.plugins.base import Agent, Launcher, Source, supports
 from braid.plugins.loader import plugin
@@ -11,8 +12,6 @@ from braid.run import git
 
 summary = "tear down a worker whose work has landed, or with --feature a feature whose every slice has"
 USAGE = "usage: braid reap [--force] <slice>, braid reap --feature <feature>"
-# What braid never commits to (ADR 0007).
-TRUNKS = ("main", "master")
 
 
 def run(args: list[str]) -> None:
@@ -126,6 +125,7 @@ def _feature(feature: str) -> None:
         ui.result(f"the teardown-feature hook exited {status}; its output is in {here / hooks.LOGS / 'teardown-feature.log'} — undo by hand what it did not")
     for ref in git("for-each-ref", "--format=%(refname)", f"{worker.LANDED}/{feature}/", cwd=here).split():
         git("update-ref", "-d", ref, cwd=here)
+    forget(here, feature)
 
     if settings.get("keep_slices") == "yes":
         ui.result(f"{feature} is done; keep_slices = yes, so its slices stay")

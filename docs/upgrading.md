@@ -56,14 +56,15 @@ what the repository is.
 **`docs/worker-rules.md`** is no longer read: workers read the repository's `AGENTS.md`
 or `CLAUDE.md` themselves. Move its rules there.
 
-**The commands** that changed: `braid next` is `braid status <feature>`, `braid verify`
+**The commands** that changed: `braid next` is `braid status`, `braid verify`
 is `braid gate`, `braid integrate` is `braid land`, and `braid reap --merged` is gone.
 Slices that finished on braid 0.x are not known to braid 1.0; finish a feature on the
 engine that started it.
 
 **What is gone** on purpose: a worker's branch is `worker/<feature>/<slice>`, never a
-readable name; every command takes the feature as an argument, and none remembers the
-last one; `braid wave` takes a wave, never a slice — `braid spawn <feature> <slice>`
-does; a slice blocked by a slice of another feature is an error; `--` no longer ends
-the flags; and `braid doctor` no longer asks the slice source whether it answers, which
-`braid plan --check` does (ADR 0006).
+readable name; a command that starts or changes work takes the feature as an argument,
+while `braid status` and `braid wait` know it from the branch they stand on; `braid
+wave` takes a wave, never a slice — `braid spawn <feature> <slice>` does; a slice
+blocked by a slice of another feature is an error; `--` no longer ends the flags; and
+`braid doctor` no longer asks the slice source whether it answers, which `braid plan
+--check` does (ADR 0006).

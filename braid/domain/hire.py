@@ -6,6 +6,7 @@ from pathlib import Path
 
 import braid
 from braid.domain import config, hooks, seat, worker
+from braid.domain.feature import remember
 from braid.domain.repo import primary_checkout
 from braid.domain.slice import heading, parse
 from braid.errors import BraidError
@@ -49,6 +50,7 @@ def hire(here: Path, feature: str, slice_id: str) -> tuple[seat.Seat, worker.Wor
     branch, worktree = worker.place(checkout, feature, slice_id)
     if worktree.exists():
         raise BraidError(f"{worktree} already exists — reap the worker first")
+    remember(here, feature)
     worktree.parent.mkdir(parents=True, exist_ok=True)
     git("worktree", "add", "-q", "-b", branch, str(worktree), base, cwd=here)
 

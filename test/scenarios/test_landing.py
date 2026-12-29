@@ -420,6 +420,7 @@ class Feature(Landing):
         self.assertEqual(done.returncode, 0, done.stderr)
         self.assertEqual((self.home / "torn").read_text(), "auth feat/auth\n")
         self.assertEqual(git("for-each-ref", "refs/braid/", cwd=self.repo), "")
+        self.assertIn("braid status <feature>", self.braid("status").stdout)
         self.assertFalse((self.repo / "docs/specs/auth").exists())
         self.assertEqual(git("show", "--name-status", "--format=%s", "HEAD", cwd=self.repo).split("\n")[0], "chore(auth): remove its slices")
         self.assertEqual(git("show", "HEAD~1:docs/specs/auth/01-login.md", cwd=self.repo), (git("show", "main:docs/specs/auth/01-login.md", cwd=self.repo)))

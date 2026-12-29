@@ -2,10 +2,12 @@ from pathlib import Path
 
 from braid import ui
 from braid.domain import config, plan
+from braid.domain.feature import remember
 from braid.domain.slice import parse
 from braid.errors import BraidError
 from braid.plugins.base import Source
 from braid.plugins.loader import plugin
+from braid.run import git
 
 summary = "derive the feature's waves from its slices and write its plan; --check writes nothing"
 USAGE = "usage: braid plan <feature> [--check]"
@@ -29,4 +31,5 @@ def run(args: list[str]) -> None:
 
     if not check:
         where = source.write_plan(feature, plan.document(source.plan(feature), feature, planned))
+        remember(Path(git("rev-parse", "--show-toplevel")), feature)
         ui.result(f"wrote the plan to {where}")
